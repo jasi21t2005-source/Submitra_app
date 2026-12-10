@@ -1,0 +1,36 @@
+{
+  "items": [
+    {
+      "id": "sdk_review",
+      "title": "SDK Review",
+      "section": "SDK Stack",
+      "why": "Review all third-party SDKs for data practices",
+      "guideline": "C617.1",
+      "appliesIf": "hasAccounts"
+    },
+    {
+      "id": "privacy_manifest",
+      "title": "Privacy Manifest",
+      "section": "Privacy",
+      "why": "Declare all privacy-sensitive data usage",
+      "guideline": "C617.1",
+      "appliesIf": null
+    },
+    {
+      "id": "data_deletion",
+      "title": "Data Deletion",
+      "section": "Data Safety",
+      "why": "Provide mechanism for users to request data deletion",
+      "guideline": "C92.1",
+      "appliesIf": "hasAccounts"
+    },
+    {
+      "id": "tracking_transparency",
+      "title": "Tracking Transparency",
+      "section": "Privacy",
+      "why": "Request user tracking authorization transparently",
+      "guideline": "C617.1",
+      "appliesIf": "usesTracking"
+    }
+  ]
+}

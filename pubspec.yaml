@@ -1,0 +1,77 @@
+name: store_readiness_kit
+description: "Submitra - App Store & Google Play submission readiness"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State management
+  flutter_riverpod: ^2.4.9
+
+  # Routing
+  go_router: ^13.2.2
+
+  # Storage
+  hive: ^2.0.4
+  hive_flutter: 1.1.0
+
+  # Paths
+  path_provider: ^2.1.2
+
+  # Share/export
+  share_plus: ^9.0.0
+
+  # Open links
+  url_launcher: ^6.2.3
+
+  # Native splash & icons
+  flutter_native_splash: ^2.3.3
+  flutter_launcher_icons: ^0.13.1
+
+  # Built-in icons only (no icon packages)
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/catalog/sdks.json
+    - assets/catalog/guidelines.json
+    - assets/catalog/checklist_ios.json
+    - assets/catalog/checklist_android.json
+    - assets/catalog/permissions.json
+    - assets/fonts/InstrumentSerf-Regular.ttf
+    - assets/fonts/InstrumentSerf-Italic.ttf
+    - assets/fonts/Manrope-Regular.ttf
+    - assets/fonts/Manrope-Medium.ttf
+    - assets/fonts/Manrope-SemiBold.ttf
+    - assets/fonts/Manrope-Bold.ttf
+    - assets/fonts/JetBrainsMono-Regular.ttf
+    - assets/fonts/JetBrainsMono-SemiBold.ttf
+
+  fonts:
+    - family: InstrumentSerif
+      fonts:
+        - asset: assets/fonts/InstrumentSerf-Regular.ttf
+        - asset: assets/fonts/InstrumentSerf-Italic.ttf
+          style: italic
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Regular.ttf
+        - asset: assets/fonts/Manrope-Medium.ttf
+        - asset: assets/fonts/Manrope-SemiBold.ttf
+        - asset: assets/fonts/Manrope-Bold.ttf
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+        - asset: assets/fonts/JetBrainsMono-SemiBold.ttf

@@ -1,0 +1,24 @@
+{
+  "guidelines": [
+    {
+      "code": "C617.1",
+      "title": "Privacy APIs",
+      "summary": "App must describe why it accesses privacy-sensitive data",
+      "commonCauses": ["Missing NSPrivacyAccessedAPICategory declarations"],
+      "fixSteps": ["Add NSPrivacyAccessedAPICategory to Info.plist", "Declare all accessed API categories"],
+      "replyTemplate": "We added the required privacy API declarations for {apiCategory}.",
+      "keywords": ["privacy", "api", "tracking"],
+      "officialUrl": "https://developer.apple.com/documentation/privacy"
+    },
+    {
+      "code": "C92.1",
+      "title": "User Defaults",
+      "summary": "UserDefaults access requiring user consent",
+      "commonCauses": ["Unencrypted defaults storing user data"],
+      "fixSteps": ["Encrypt sensitive userDefaults data", "Add privacy manifest declaration"],
+      "replyTemplate": "Sensitive UserDefaults data is now encrypted and declared.",
+      "keywords": ["userdefaults", "encryption"],
+      "officialUrl": "https://developer.apple.com/documentation/foundation/userdefaults"
+    }
+  ]
+}

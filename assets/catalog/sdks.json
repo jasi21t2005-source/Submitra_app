@@ -1,0 +1,39 @@
+{
+  "reviewedOn": "2026-12-10",
+  "sdks": [
+    {
+      "id": "com.crashlytics.sdk",
+      "name": "Fabric/Crashlytics",
+      "vendor": "Twitter",
+      "category": "crash",
+      "officialDocs": "https://fabric.io/docs",
+      "practices": [
+        {
+          "dataType": "crash_data",
+          "purposes": ["analytics", "developer_advertising"],
+          "linkedToUser": false,
+          "usedForTracking": false,
+          "optional": false
+        }
+      ],
+      "notes": "Crash reporting SDK"
+    },
+    {
+      "id": "com.google.firebase.analytics",
+      "name": "Firebase Analytics",
+      "vendor": "Google",
+      "category": "analytics",
+      "officialDocs": "https://firebase.google.com/docs/analytics",
+      "practices": [
+        {
+          "dataType": "other_data",
+          "purposes": ["analytics", "developer_advertising"],
+          "linkedToUser": false,
+          "usedForTracking": true,
+          "optional": false
+        }
+      ],
+      "notes": "Analytics and tracking"
+    }
+  ]
+}

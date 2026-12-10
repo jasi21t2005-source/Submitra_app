@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "id": "sdk_review_android",
+      "title": "SDK Review",
+      "section": "SDK Stack",
+      "why": "Review all third-party SDKs for data practices",
+      "guideline": "C617.1",
+      "appliesIf": "hasAccounts"
+    },
+    {
+      "id": "permissions_declaration",
+      "title": "Permissions Declaration",
+      "section": "Permissions",
+      "why": "Declare all requested permissions in AndroidManifest.xml",
+      "guideline": "C617.1",
+      "appliesIf": null
+    },
+    {
+      "id": "data_safety_questions",
+      "title": "Data Safety Questions",
+      "section": "Data Safety",
+      "why": "Answer all Data Safety section questions for Google Play",
+      "guideline": "C92.1",
+      "appliesIf": "hasAccounts"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "permissions": [
+    {
+      "capabilityId": "camera",
+      "featureDescription": "Take photos and videos",
+      "generatedText": "This app may collect photos and videos you take"
+    },
+    {
+      "capabilityId": "microphone",
+      "featureDescription": "Record audio",
+      "generatedText": "This app may collect audio you record"
+    },
+    {
+      "capabilityId": "location_when_in_use",
+      "featureDescription": "Locate you approximately",
+      "generatedText": "This app may access your location when in use"
+    },
+    {
+      "capabilityId": "contacts",
+      "featureDescription": "Read your contacts",
+      "generatedText": "This app may read your contacts"
+    },
+    {
+      "capabilityId": "bluetooth",
+      "featureDescription": "Connect to devices",
+      "generatedText": "This app may connect via Bluetooth"
+    },
+    {
+      "capabilityId": "tracking",
+      "featureDescription": "Track across other apps",
+      "generatedText": "This app may track your activity across other apps"
+    }
+  ]
+}
