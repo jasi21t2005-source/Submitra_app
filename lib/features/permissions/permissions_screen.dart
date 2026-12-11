@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/strings.dart';
-import '../../core/widgets/pill_chip.dart';
 import '../../core/widgets/primary_button.dart';
-import '../../core/widgets/code_block.dart';
 import '../../core/theme/submitra_theme.dart';
 import '../../engine/permission_quality.dart';
 import '../../data/models/permission_entry.dart';
@@ -15,7 +11,7 @@ class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key});
 
   @override
-  State<PermissionsScreen> createState() => _PermissionsScreenState;
+  State<PermissionsScreen> createState() => _PermissionsScreenState();
 }
 
 class _PermissionsScreenState extends State<PermissionsScreen>
@@ -24,16 +20,12 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   late final ScrollController _scrollController;
   final List<PermissionEntry> _permissions = [];
   bool _showNoPermissions = true;
-  int _qualityScore = 0;
-  final _keyController = GlobalKey<FormState>();
 
   @override
   void initState() {
     super.initState();
     _featureController = TextEditingController();
     _scrollController = ScrollController();
-    // Initialize with empty state - "This app uses no permissions"
-    // In a real app, load from project
     _loadPermissions();
   }
 
@@ -45,8 +37,6 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   }
 
   Future<void> _loadPermissions() async {
-    // Load permissions from project/Hive
-    // For now, start with empty state
     setState(() {
       _showNoPermissions = true;
       _permissions.clear();
@@ -55,8 +45,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final submitraColors = SubmitraTheme.of(context).colors;
-    final colors = submitraColors;
+    final colors = SubmitraTheme.of(context).colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -98,9 +87,12 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   }
 
   Widget _buildBottomBar(SubmitraColors colors, bool isDark) {
-    return PrimaryButton(
-      text: 'Done',
-      onPressed: () => context.pop(),
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: PrimaryButton(
+        text: 'Done',
+        onPressed: () => context.pop(),
+      ),
     );
   }
 
@@ -120,7 +112,6 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   }
 }
 
-/// Empty state when no permissions are added.
 class _EmptyPermissionsState extends StatelessWidget {
   final VoidCallback onAddPressed;
   final SubmitraColors colors;
@@ -132,7 +123,6 @@ class _EmptyPermissionsState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = this.colors;
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -140,7 +130,7 @@ class _EmptyPermissionsState extends StatelessWidget {
           const Icon(
             Icons.lock,
             size: 80,
-            color: Color(0x5C6773),
+            color: Color(0xFF5C6773),
           ),
           const SizedBox(height: 24),
           Text(
@@ -175,11 +165,10 @@ class _EmptyPermissionsState extends StatelessWidget {
   }
 }
 
-/// List of permission cards.
 class _PermissionList extends StatefulWidget {
   final List<PermissionEntry> permissions;
   final VoidCallback onAddPressed;
-  final void Function(PermissionEntry) onRemove;
+  final ValueChanged<PermissionEntry> onRemove;
   final SubmitraColors colors;
   final bool isDark;
 
@@ -192,15 +181,13 @@ class _PermissionList extends StatefulWidget {
   });
 
   @override
-  State<_PermissionList> createState() => _PermissionListState;
+  State<_PermissionList> createState() => _PermissionListState();
 }
 
-class _PermissionListState extends State<_PermissionList>
-    with SingleTickerProviderStateMixin {
+class _PermissionListState extends State<_PermissionList> {
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListView.builder(
       padding: const EdgeInsets.all(8),
@@ -209,7 +196,7 @@ class _PermissionListState extends State<_PermissionList>
         final perm = widget.permissions[index];
         return _PermissionCard(
           permission: perm,
-          onRemove: widget.onRemove,
+          onRemove: () => widget.onRemove(perm),
           colors: colors,
         );
       },
@@ -217,10 +204,9 @@ class _PermissionListState extends State<_PermissionList>
   }
 }
 
-/// Individual permission card.
 class _PermissionCard extends StatelessWidget {
   final PermissionEntry permission;
-  final void Function(PermissionEntry) onRemove;
+  final VoidCallback onRemove;
   final SubmitraColors colors;
 
   const _PermissionCard({
@@ -231,7 +217,6 @@ class _PermissionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = this.colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Card(
       color: colors.surface,
@@ -254,13 +239,11 @@ class _PermissionCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                // Quality badge
                 _QualityBadge(score: 3, colors: colors),
                 const SizedBox(width: 4),
               ],
             ),
             const SizedBox(height: 4),
-            // Feature description preview
             Text(
               'Uses: ${permission.featureDescription ?? '—'}',
               style: TextStyle(
@@ -270,7 +253,6 @@ class _PermissionCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            // Generated text preview
             Text(
               'Usage: ${permission.generatedText ?? '—'}',
               style: TextStyle(
@@ -282,7 +264,6 @@ class _PermissionCard extends StatelessWidget {
               maxLines: 1,
             ),
             const SizedBox(height: 8),
-            // Action buttons
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
@@ -294,7 +275,7 @@ class _PermissionCard extends StatelessWidget {
                   onPressed: onRemove,
                   child: const Text(
                     'Remove',
-                    style: TextStyle(color: Color(0xFF5D5D)),
+                    style: TextStyle(color: Color(0xFF5D5D5D)),
                   ),
                 ),
               ],
@@ -323,7 +304,6 @@ class _PermissionCard extends StatelessWidget {
   }
 }
 
-/// Quality badge for permission.
 class _QualityBadge extends StatelessWidget {
   final int score;
   final SubmitraColors colors;
@@ -359,7 +339,6 @@ class _QualityBadge extends StatelessWidget {
   }
 
   Color _getColor(int score, BuildContext context) {
-    final colors = SubmitraTheme.of(context).colors;
     if (score >= 3) return colors.cleared;
     if (score >= 2) return colors.hold;
     return colors.rejected;

@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/models/project.dart';
 import '../../core/widgets/ticket_card.dart';
-
 import '../../core/widgets/primary_button.dart';
 import '../../core/theme/submitra_theme.dart';
 
@@ -41,8 +40,6 @@ class _HomeScreenState extends State<HomeScreen>
     super.didChangeDependencies();
     if (!_hasAppeared) {
       _hasAppeared = true;
-      // Load project data from Hive
-      // _loadProjects();
     }
   }
 
@@ -51,7 +48,6 @@ class _HomeScreenState extends State<HomeScreen>
     final colors = SubmitraTheme.of(context).colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Sample projects for now
     final projects = _buildSampleProjects(context);
 
     return Scaffold(
@@ -59,7 +55,6 @@ class _HomeScreenState extends State<HomeScreen>
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          // Custom app bar with large serif title
           SliverAppBar(
             expandedHeight: 200,
             floating: false,
@@ -76,7 +71,6 @@ class _HomeScreenState extends State<HomeScreen>
               onPressed: () => context.pop(),
             ),
             actions: [
-              // Decoder icon button
               IconButton(
                 icon: Icon(
                   Icons.document_scanner_rounded,
@@ -85,7 +79,6 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
                 onPressed: () => context.go('/decoder'),
               ),
-              // Settings icon button
               IconButton(
                 icon: Icon(
                   Icons.tune_rounded,
@@ -96,8 +89,6 @@ class _HomeScreenState extends State<HomeScreen>
               ),
             ],
           ),
-
-          // Projects list
           SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, index) {
@@ -117,16 +108,12 @@ class _HomeScreenState extends State<HomeScreen>
               childCount: projects.length,
             ),
           ),
-
-          // Empty state if no projects
           if (projects.isEmpty)
             SliverToBoxAdapter(
               child: _EmptyState(),
             ),
         ],
       ),
-
-      // Bottom bar: "+ New project"
       bottomNavigationBar: _BottomNewProjectBar(
         onNewProject: _onNewProject,
       ),
@@ -159,12 +146,12 @@ class _HomeScreenState extends State<HomeScreen>
                     height: 44 / 40,
                     fontWeight: FontWeight.w400,
                     letterSpacing: -0.5,
-                    color: Color(0xFF14181D),
+                    color: const Color(0xFF14181D),
                   ),
           ),
           const SizedBox(height: 4),
           Text(
-            '${_projectCount} PROJECTS · ${_clearedCount} CLEARED',
+            '$_projectCount PROJECTS · $_clearedCount CLEARED',
             style: TextStyle(
               fontFamily: 'JetBrainsMono',
               fontSize: 13,
@@ -180,7 +167,6 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   List<Project> _buildSampleProjects(BuildContext context) {
-    // Return sample projects; in a real app, these would come from Hive
     return [];
   }
 
@@ -203,7 +189,7 @@ class _HomeScreenState extends State<HomeScreen>
             },
             child: const Text(
               'Delete',
-              style: TextStyle(color: Color(0xFF5D5D)),
+              style: TextStyle(color: Color(0xFF5D5D5D)),
             ),
           ),
         ],
@@ -217,13 +203,9 @@ class _HomeScreenState extends State<HomeScreen>
   }
 }
 
-/// Empty state illustration for when there are no projects.
 class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final colors = SubmitraTheme.of(context).colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -262,7 +244,6 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
-/// Bottom bar for "New project" (not a FAB, per spec).
 class _BottomNewProjectBar extends StatelessWidget {
   final VoidCallback onNewProject;
 
@@ -273,7 +254,6 @@ class _BottomNewProjectBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 20, left: 20, right: 20),

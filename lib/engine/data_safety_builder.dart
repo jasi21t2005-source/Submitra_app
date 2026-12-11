@@ -1,16 +1,13 @@
 import '../data/models/project.dart';
 import '../data/models/sdk.dart';
-import '../core/strings.dart';
+import '../data/models/data_practice.dart';
 
-/// Output Play categories with: collected?, shared?, ephemeral? (default false),
-/// required/optional, purposes. Plus the 4 global Play questions from 5.3.
+/// Output Play categories with collected/shared/purposes.
 class DataSafetyBuilder {
-  /// Build Play categories from merged practices.
   static Map<String, dynamic> build(
       Map<String, DataPractice> mergedPractices, Project project) {
     final categories = <String, dynamic>{};
 
-    // Map Apple data types → Play categories
     mergedPractices.forEach((dataType, practice) {
       final playCategory = _appleTypeToPlayCategory(dataType);
       if (playCategory == null) return;
@@ -26,10 +23,6 @@ class DataSafetyBuilder {
           'dataType': dataType,
         };
       } else {
-        // Merge: collected always true if already present
-        // shared: true if any practice shares
-        // purposes: union
-        // requiredOrOptional: optional if any is optional
         final newCategory = {
           'collected': true,
           'shared': existing['shared'] as bool || _isShared(practice),
@@ -46,7 +39,6 @@ class DataSafetyBuilder {
       }
     });
 
-    // Add the 4 global Play questions
     final globalQuestions = <String, dynamic>{
       'encryptedInTransit': _defaultYes,
       'userDeletion': _defaultYes,
@@ -61,7 +53,6 @@ class DataSafetyBuilder {
     };
   }
 
-  /// Map Apple data type to Google Play category.
   static String? _appleTypeToPlayCategory(String dataType) {
     final Map<String, String> mapping = {
       'precise_location': 'Location',
@@ -97,7 +88,6 @@ class DataSafetyBuilder {
     return mapping[dataType];
   }
 
-  /// Map Apple purpose to Play purpose.
   static String _playPurpose(String purpose) {
     final Map<String, String> mapping = {
       'third_party_advertising': 'Advertising or marketing',
@@ -110,26 +100,20 @@ class DataSafetyBuilder {
     return mapping[purpose] ?? 'App functionality';
   }
 
-  /// Is this data shared with third parties? (true if any practice comes from ads/analytics SDK)
   static bool _isShared(DataPractice practice) {
-    // Simplified: check if any purpose is advertising-related
     return practice.purposes.any(
         (p) => p == 'third_party_advertising' || p == 'developer_advertising');
   }
 
-  /// Is any practice shared?
   static bool _isAnyShared(Map<String, DataPractice> practices) {
     return practices.values.any(_isShared);
   }
 
-  /// Determine if data collection is required or optional.
   static String _determineRequiredOrOptional(
       Map<String, DataPractice> practices) {
-    // If any practice has optional=false, it's required
     final hasRequired = practices.values.any((p) => !p.optional);
     return hasRequired ? 'required' : 'optional';
   }
 
   static const bool _defaultYes = true;
-  static const bool _defaultNo = false;
 }

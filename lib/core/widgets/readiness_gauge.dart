@@ -1,9 +1,8 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/submitra_theme.dart';
 
 /// A semicircle readiness gauge (220° sweep) with score animation.
-/// Value animates from previous to new over 700ms Curves.easeOutCubic.
-/// 30 tick marks around outer edge; center score in monoL; below "READINESS" label.
 class ReadinessGauge extends StatefulWidget {
   final int currentScore; // 0-100
   final int targetScore; // new target
@@ -52,7 +51,7 @@ class _ReadinessGaugeState extends State<ReadinessGauge>
     if (widget.targetScore != oldWidget.targetScore && !_hasAnimStarted) {
       _hasAnimStarted = true;
       _animProgress = 0.0;
-      _resolvedScore = oldWidget.targetScore; // start from old target
+      _resolvedScore = oldWidget.targetScore;
       _controller.forward();
     }
   }
@@ -62,7 +61,6 @@ class _ReadinessGaugeState extends State<ReadinessGauge>
     final colors = SubmitraTheme.of(context).colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Determine threshold color
     Color getThumbColor(int score) {
       if (score >= 85) return colors.cleared;
       if (score >= 50) return colors.hold;
@@ -71,7 +69,6 @@ class _ReadinessGaugeState extends State<ReadinessGauge>
 
     final thumbColor = getThumbColor(_resolvedScore);
 
-    // Animate value from previous to new
     if (widget.animate && !_hasAnimStarted) {
       _hasAnimStarted = true;
       _resolvedScore = widget.currentScore;
@@ -79,14 +76,9 @@ class _ReadinessGaugeState extends State<ReadinessGauge>
       _controller.forward();
     }
 
-    // Interpolated score based on animation progress
     final animatedScore = (lerpDoubleDouble(_resolvedScore, widget.targetScore, _animProgress)).round();
 
-    // Arc sweep: 220 degrees (from -10 to 210 basically)
-    final sweep = 220.0; // 220° sweep
-    final startAngle = -10.0; // start slightly past 12 o'clock
-
-    return Container(
+    return SizedBox(
       width: 220,
       height: 220,
       child: CustomPaint(
@@ -100,7 +92,7 @@ class _ReadinessGaugeState extends State<ReadinessGauge>
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children [
+            children: [
               Text(
                 _formatScore(animatedScore),
                 style: const TextStyle(
@@ -108,7 +100,7 @@ class _ReadinessGaugeState extends State<ReadinessGauge>
                   fontSize: 28,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.5,
-                  color: Color(0xE8EDF2),
+                  color: Color(0xFFE8EDF2),
                 ),
               ),
               const SizedBox(height: 4),
@@ -136,7 +128,6 @@ class _ReadinessGaugeState extends State<ReadinessGauge>
   }
 }
 
-/// Painter for the semicircle gauge.
 class _GaugePainter extends CustomPainter {
   final int currentScore;
   final int maxScore;
@@ -155,53 +146,47 @@ class _GaugePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = min(size.width, size.height) / 2 - 12;
+    final radius = math.min(size.width, size.height) / 2 - 12;
 
-    // Paint for track (hairline)
     final trackPaint = Paint()
-      ..color = Colors.grey.shade300
-      ..strokeWidth: 10
+      ..strokeWidth = 10
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
-    // Paint for track background (light mode: #DDD6C8, dark: #2A323C)
-    final trackColor = isDark ? Color(0x2A323C) : Color(0xDDD6C8);
+    final trackColor = isDark ? const Color(0xFF2A323C) : const Color(0xFFDDD6C8);
     trackPaint.color = trackColor;
     canvas.drawArc(
-      Rect.fromCircle(center: center, width: radius * 2, height: radius * 2),
-      -math.pi / 2, // start at 12 o'clock
-      220 * 3.14159 / 180, // 220 degrees in radians
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      220 * math.pi / 180,
       false,
       trackPaint,
     );
 
-    // Value arc - animated sweep based on currentScore / maxScore
     final valuePaint = Paint()
       ..color = thumbColor
-      ..strokeWidth: 10
+      ..strokeWidth = 10
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
     final valueProgress = currentScore / maxScore;
-    final valueSweep = 220 * valueProgress * 3.14159 / 180;
+    final valueSweep = 220 * valueProgress * math.pi / 180;
 
     canvas.drawArc(
-      Rect.fromCircle(center: center, width: radius * 2, height: radius * 2),
+      Rect.fromCircle(center: center, radius: radius),
       -math.pi / 2,
       valueSweep,
       false,
       valuePaint,
     );
 
-    // Tick marks: 30 around outer edge (2px, textTertiary)
-    // Every 5th tick longer
     final tickPaint = Paint()
       ..color = colors.textTertiary
-      ..strokeWidth: 2
+      ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
 
     for (int i = 0; i < 30; i++) {
-      final angle = -math.pi / 2 + (220 * 3.14159 / 180) * (i / 29);
+      final angle = -math.pi / 2 + (220 * math.pi / 180) * (i / 29);
       final outerRadius = radius + 8;
       final innerRadius = radius - (i % 5 == 0 ? 8 : 2);
 
@@ -216,9 +201,6 @@ class _GaugePainter extends CustomPainter {
 
       canvas.drawLine(start, end, tickPaint);
     }
-
-    // Center "READINESS" label already built above, just draw score
-    // We already draw in the child Center, so nothing extra needed here
   }
 
   @override

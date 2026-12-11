@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-
-import '../../core/strings.dart';
-import '../../core/theme/submitra_theme.dart';
+import 'core/strings.dart';
+import 'core/theme/submitra_theme.dart';
 
 /// In-app Privacy Policy screen - short text version.
 class InAppPrivacyPolicyScreen extends StatefulWidget {
   const InAppPrivacyPolicyScreen({super.key});
 
   @override
-  State<InAppPrivacyPolicyScreen> createState() => _InAppPrivacyPolicyScreenState;
+  State<InAppPrivacyPolicyScreen> createState() => _InAppPrivacyPolicyScreenState();
 }
 
 class _InAppPrivacyPolicyScreenState extends State<InAppPrivacyPolicyScreen> {

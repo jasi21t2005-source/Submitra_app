@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/submitra_theme.dart';
 
 /// A code/ text block with background, border, and a "Copy" button.
-/// Horizontally scrollable for long lines. Selectable text.
 class CodeBlock extends StatefulWidget {
-  final String label; // e.g. "PrivacyInfo.xcprivacy"
-  final String code; // the code/text to display
-  final VoidCallback? onCopy; // called when copy tapped
+  final String label;
+  final String code;
+  final VoidCallback? onCopy;
 
   const CodeBlock({
     super.key,
@@ -36,42 +36,27 @@ class _CodeBlockState extends State<CodeBlock>
     super.dispose();
   }
 
-  // Platform channel to copy to clipboard
-  // We'll use the share_plus approach or a simple method
   Future<void> _copyToClipboard(BuildContext context) async {
     try {
       await Clipboard.setData(ClipboardData(text: widget.code));
-      _isCopied = true;
-      _scaleController.forward().then((_) {
-        // Auto-reset after 1.5s
-        _scaleController.reverse();
-        _isCopied = false;
+      setState(() {
+        _isCopied = true;
       });
-      // Toast "Copied" for 1.5s
-      // We'll use a custom toast later
+      _scaleController.forward().then((_) {
+        _scaleController.reverse();
+        setState(() {
+          _isCopied = false;
+        });
+      });
       if (widget.onCopy != null) {
         widget.onCopy!();
       }
-    } catch (e) {
-      // Show error toast
-    }
+    } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final displayLabel = Text(
-      widget.label,
-      style: TextStyle(
-        fontFamily: 'Manrope',
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 1.2,
-        color: colors.signal,
-      ),
-    );
 
     final codeText = SelectableText(
       widget.code,
@@ -81,7 +66,6 @@ class _CodeBlockState extends State<CodeBlock>
         color: colors.textPrimary,
         height: 1.5,
       ),
-      scrollable: true,
     );
 
     final copyButton = TextButton(
@@ -109,23 +93,9 @@ class _CodeBlockState extends State<CodeBlock>
         child: Row(
           children: [
             Expanded(
-              child: DefaultTextStyle(
-                style: TextStyle(
-                  fontFamily: 'JetBrainsMono',
-                  fontSize: 12,
-                  color: colors.textPrimary,
-                  height: 1.5,
-                ),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(width: 8),
-                      codeText,
-                    ],
-                  ),
-                ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: codeText,
               ),
             ),
             const SizedBox(width: 8),

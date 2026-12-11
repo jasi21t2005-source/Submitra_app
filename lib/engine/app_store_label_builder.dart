@@ -1,21 +1,16 @@
 import '../data/models/project.dart';
 import '../data/models/sdk.dart';
+import '../data/models/data_practice.dart';
+import 'privacy_aggregator.dart';
 import '../core/strings.dart';
 
 /// Output a structure with 3 groups exactly like the App Store card:
 /// **Data Used to Track You**, **Data Linked to You**, **Data Not Linked to You**
-/// And a step list matching App Store Connect's flow.
-/// If no practices → result is "Data Not Collected".
 class AppStoreLabelBuilder {
-  /// Build the label structure from a project and SDK catalog.
   static Map<String, dynamic> build(Project project, List<Sdk> sdkCatalog) {
-    // Aggregate and merge practices
     final merged = PrivacyAggregator.merge(project, sdkCatalog);
-
-    // Get the three groups
     final groups = PrivacyAggregator.getAppStoreGroups(merged);
 
-    // Build the step list
     final steps = <Map<String, dynamic>>[];
     merged.forEach((dataType, practice) {
       steps.add({
@@ -27,12 +22,9 @@ class AppStoreLabelBuilder {
       });
     });
 
-    // Determine overall status
     final hasAny = merged.isNotEmpty;
     final hasTracking = merged.values.any((p) => p.usedForTracking);
     final hasLinked = merged.values.any((p) => p.linkedToUser);
-
-    // If no practices at all → "Data Not Collected"
     final isDataNotCollected = !hasAny;
 
     return {
@@ -46,7 +38,6 @@ class AppStoreLabelBuilder {
     };
   }
 
-  /// Build human-readable summary string.
   static String _buildSummary(Map<String, DataPractice> merged) {
     if (merged.isEmpty) {
       return 'Data Not Collected';

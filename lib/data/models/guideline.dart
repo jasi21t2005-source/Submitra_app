@@ -1,4 +1,4 @@
-import '../core/strings.dart';
+import 'package:flutter/material.dart';
 
 /// A guideline entry from guidelines.json.
 class Guideline {
@@ -47,23 +47,17 @@ class Guideline {
   @override
   String toString() => 'Guideline{$code: $title}';
 
-  /// Parse guideline code into its components.
-  /// Returns (mainCode, subCode) e.g. ("5.1.1", "(v)") or ("2.3", null)
   String get mainCode {
-    // Extract the part before any parenthetical
     final match = RegExp(r'^(\d+\.\d+(?:\.\d+)?)').firstMatch(code);
     return match != null ? match.group(1) ?? code : code;
   }
 
   String? get subCode {
-    // Extract parenthetical part
     final match = RegExp(r'\(([a-z]+)\)').firstMatch(code);
     return match != null ? match.group(1) : null;
   }
 
-  /// Get the parent guideline code (e.g. "5.1.1(v)" → "5.1.1", "5.1.1" → "5.1")
   String get parentCode {
-    // Remove any trailing (x) and then trim to two-part code
     final base = code.replaceAll(RegExp(r'\([a-z]+\)'), '').trim();
     final parts = base.split('.');
     if (parts.length >= 2) {
@@ -72,12 +66,9 @@ class Guideline {
     return base;
   }
 
-  /// Check if this guideline matches a parent code.
   bool matchesParent(String parent) => parentCode == parent;
 
-  /// Get display text for the guideline code.
   String getDisplayCode(BuildContext context) {
-    // In a real app, this might localize the display
     return code;
   }
 }

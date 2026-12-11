@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme/submitra_theme.dart';
+import '../haptics.dart';
 
 /// A PillChip - height 34, radius 10, border hairline.
-/// Selected = fill signal @ 16%, border signal, text onSignal.
-/// Animated 150ms.
 class PillChip extends StatefulWidget {
   final String label;
   final bool selected;
@@ -47,11 +46,10 @@ class _PillChipState extends State<PillChip>
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
     final selected = widget.selected;
-    final fill = widget.fillColor ?? (selected ? colors.signal.withOpacity(0.16) : Colors.transparent);
+    final fill = widget.fillColor ?? (selected ? colors.signal.withValues(alpha: 0.16) : Colors.transparent);
     final border = widget.borderColor ?? (selected ? colors.signal : colors.hairline);
     final text = widget.textColor ?? (selected ? colors.onSignal : colors.textPrimary);
 
-    // Animation for toggle state change
     if (widget.onSelectedChanged != null && !_animCompleted) {
       _controller.forward().then((_) => _animCompleted = true);
     }
@@ -71,7 +69,6 @@ class _PillChipState extends State<PillChip>
         child: TextButton(
           onPressed: () {
             widget.onSelectedChanged?.call();
-            // Light haptic
             HapticLight();
           },
           child: Text(

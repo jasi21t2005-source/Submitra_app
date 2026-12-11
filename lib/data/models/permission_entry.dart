@@ -1,5 +1,3 @@
-import '../core/strings.dart';
-
 /// Permission entry for iOS Info.plist and AndroidManifest.
 class PermissionEntry {
   final String capabilityId; // e.g. "camera"

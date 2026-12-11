@@ -1,34 +1,31 @@
 import 'package:flutter/material.dart';
-import '../../core/strings.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/theme/submitra_theme.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/strings.dart';
+import '../../core/theme/submitra_theme.dart';
 
 /// Settings screen - grouped preferences and actions.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState;
+  State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _isDark = false;
   bool _isLight = false;
-
-  // Haptics setting
   bool _hapticsEnabled = true;
 
   @override
   void initState() {
     super.initState();
-    // Read from Hive - for now, use system theme
     final brightness = WidgetsBinding.instance.platformDispatcher
         .platformBrightness;
     _isDark = brightness == Brightness.dark;
     _isLight = brightness == Brightness.light;
-    // haptics enabled is default true
   }
 
   @override
@@ -60,17 +57,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        // Appearance section
         _buildAppearanceSection(context, colors, isDark),
-
         const Divider(height: 32),
-
-        // Data section
         _buildDataSection(context, colors),
-
         const Divider(height: 32),
-
-        // About section
         _buildAboutSection(context, colors),
       ],
     );
@@ -91,14 +81,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        // Theme toggle
         _ThemeToggle(
           selected: _isDark,
           onChanged: (isDark) {
             setState(() {
               _isDark = isDark;
               _isLight = !isDark;
-              // In a real app, save to Hive and update ThemeMode
               HapticFeedback.lightImpact();
             });
           },
@@ -111,7 +99,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           activeColor: colors.signal,
           inactiveColor: colors.textTertiary,
           onTap: () {
-            // Switch to system
             HapticFeedback.lightImpact();
           },
         ),
@@ -121,7 +108,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           activeColor: colors.signal,
           inactiveColor: colors.textTertiary,
           onTap: () {
-            // Switch to dark
             setState(() {
               _isDark = true;
               _isLight = false;
@@ -135,7 +121,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           activeColor: colors.signal,
           inactiveColor: colors.textTertiary,
           onTap: () {
-            // Switch to light
             setState(() {
               _isDark = false;
               _isLight = true;
@@ -162,30 +147,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        // Export all projects
         _SettingRow(
           leading: Icons.download_rounded,
           title: 'Export all projects',
           subtitle: 'JSON via share sheet',
           onTap: () {
-            // Export projects to JSON and share
             HapticFeedback.lightImpact();
           },
         ),
         const SizedBox(height: 8),
-        // Import projects
         _SettingRow(
           leading: Icons.upload_rounded,
           title: 'Import projects',
           subtitle: 'Paste exported JSON to merge',
           onTap: () {
-            // Open import screen
             HapticFeedback.lightImpact();
             context.go('/settings/import');
           },
         ),
         const SizedBox(height: 8),
-        // Delete all data
         _SettingRow(
           leading: Icons.delete_rounded,
           title: 'Delete all data',
@@ -236,14 +216,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: 'Contact',
           subtitle: 'Contact us',
           onTap: () {
-            // Open mailto
             final url = 'mailto:${contactEmailPlaceholder}';
             launchUrl(Uri.parse(url));
             HapticFeedback.lightImpact();
           },
         ),
         const SizedBox(height: 8),
-        // Version
         ListTile(
           title: const Text('Version'),
           trailing: Text(
@@ -275,10 +253,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () {
               Navigator.pop(context);
               HapticFeedback.lightImpact();
-              // Delete all from Hive
-              // Navigator.pop(context);
             },
-            child: const Text(
+            child: Text(
               'Delete',
               style: TextStyle(color: colors.rejected),
             ),
@@ -289,7 +265,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-/// Theme toggle widget.
 class _ThemeToggle extends StatefulWidget {
   final bool selected;
   final ValueChanged<bool> onChanged;
@@ -300,7 +275,7 @@ class _ThemeToggle extends StatefulWidget {
   });
 
   @override
-  State<_ThemeToggle> createState() => _ThemeToggleState;
+  State<_ThemeToggle> createState() => _ThemeToggleState();
 }
 
 class _ThemeToggleState extends State<_ThemeToggle> {
@@ -313,16 +288,11 @@ class _ThemeToggleState extends State<_ThemeToggle> {
   }
 
   @override
-  void dispose() {
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
     return Switch(
       activeColor: colors.signal,
-      activeTrackColor: colors.signal.withOpacity(0.16),
+      activeTrackColor: colors.signal.withValues(alpha: 0.16),
       inactiveTrackColor: colors.hairline,
       inactiveThumbColor: colors.paperMuted,
       value: _value,
@@ -336,7 +306,6 @@ class _ThemeToggleState extends State<_ThemeToggle> {
   }
 }
 
-/// Theme option row.
 class _ThemeOption extends StatelessWidget {
   final String label;
   final bool value;
@@ -372,7 +341,6 @@ class _ThemeOption extends StatelessWidget {
   }
 }
 
-/// Setting row widget.
 class _SettingRow extends StatelessWidget {
   final IconData leading;
   final String title;
@@ -408,7 +376,7 @@ class _SettingRow extends StatelessWidget {
           color: colors.textTertiary,
         ),
       ),
-      trailing: const Icon(
+      trailing: Icon(
         Icons.arrow_forward_ios_rounded,
         size: 16,
         color: colors.textTertiary,

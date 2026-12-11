@@ -1,18 +1,12 @@
 import '../data/models/project.dart';
-import '../core/strings.dart';
+import '../data/models/data_practice.dart';
 
-/// Markdown privacy policy with sections: Overview, Data We Collect,
-/// Third-Party Services, How We Use Data, Data Retention,
-/// Your Rights & Deletion, Children (if forKids), Contact ({contactEmail} placeholder),
-/// Last updated date.
-/// If nothing collected, produce the short "We do not collect any personal data" version.
-/// Show a banner on screen: "Template only — not legal advice. Review before publishing."
+/// Markdown privacy policy builder.
 class PolicyBuilder {
-  /// Build a markdown privacy policy string from a project.
   static String build(Project project) {
     final hasData = project.ownData.isNotEmpty;
     final hasThirdParty = project.sdkIds.isNotEmpty;
-    final contactEmail = '{CONTACT_EMAIL}'; // placeholder
+    const contactEmail = '{CONTACT_EMAIL}';
 
     if (!hasData && !hasThirdParty) {
       return '''We do not collect any personal data.
@@ -23,13 +17,11 @@ Last updated: ${DateTime.now().toLocal().toString().split(' ')[0]}
 
     final lines = <String>[];
 
-    // Header
     lines.add('# Privacy Policy');
     lines.add('');
     lines.add('**Submitra**');
     lines.add('');
 
-    // Overview
     lines.add('## Overview');
     lines.add(
         'Submitra is a tool that helps mobile developers prepare their apps for '
@@ -37,7 +29,6 @@ Last updated: ${DateTime.now().toLocal().toString().split(' ')[0]}
         'what data the app collects and how it is used.');
     lines.add('');
 
-    // Data We Collect
     lines.add('## Data We Collect');
     if (hasData) {
       lines.add('### Your Code Collections');
@@ -47,7 +38,6 @@ Last updated: ${DateTime.now().toLocal().toString().split(' ')[0]}
     }
     lines.add('');
 
-    // Third-Party Services
     lines.add('## Third-Party Services');
     if (hasThirdParty) {
       lines.add('Submitra integrates with the following third-party SDKs:');
@@ -60,7 +50,6 @@ Last updated: ${DateTime.now().toLocal().toString().split(' ')[0]}
     }
     lines.add('');
 
-    // How We Use Data
     lines.add('## How We Use Data');
     if (hasData) {
       lines.add('Submitra uses the collected data types to generate '
@@ -72,7 +61,6 @@ Last updated: ${DateTime.now().toLocal().toString().split(' ')[0]}
     }
     lines.add('');
 
-    // Data Retention
     lines.add('## Data Retention');
     lines.add(
         'Submitra stores all project data locally on your device. No data is '
@@ -80,14 +68,12 @@ Last updated: ${DateTime.now().toLocal().toString().split(' ')[0]}
         'your data at any time.');
     lines.add('');
 
-    // Your Rights & Deletion
     lines.add('## Your Rights & Deletion');
     lines.add(
         'You can request deletion of your project data at any time. '
         'Exported data files can be deleted from your device.');
     lines.add('');
 
-    // Children
     if (project.traits.forKids) {
       lines.add('## Children');
       lines.add(
@@ -96,14 +82,12 @@ Last updated: ${DateTime.now().toLocal().toString().split(' ')[0]}
       lines.add('');
     }
 
-    // Contact
     lines.add('## Contact');
     lines.add(
         'If you have questions or requests regarding this privacy policy, '
         'please contact us at $contactEmail.');
     lines.add('');
 
-    // Last updated
     lines.add('---');
     lines.add(
         'Last updated: ${DateTime.now().toLocal().toString().split(' ')[0]}');
@@ -111,9 +95,7 @@ Last updated: ${DateTime.now().toLocal().toString().split(' ')[0]}
     return lines.join('\n');
   }
 
-  /// Add data type sections.
   static void _addDataSections(List<String> lines, List<DataPractice> practices) {
-    // Group by data type
     final grouped = <String, List<DataPractice>>{};
     for (final p in practices) {
       if (grouped[p.dataType] == null) {
@@ -122,7 +104,6 @@ Last updated: ${DateTime.now().toLocal().toString().split(' ')[0]}
       grouped[p.dataType]!.add(p);
     }
 
-    // Sort by data type order
     final typeOrder = [
       'email_address', 'phone_number', 'physical_address', 'device_id',
       'product_interaction', 'browsing_history', 'search_history',
@@ -145,7 +126,6 @@ Last updated: ${DateTime.now().toLocal().toString().split(' ')[0]}
     }
   }
 
-  /// Get display name for data type.
   static String _dataTypeDisplayName(String type) {
     final Map<String, String> names = {
       'email_address': 'Email Address',
@@ -168,7 +148,6 @@ Last updated: ${DateTime.now().toLocal().toString().split(' ')[0]}
     return names[type] ?? type;
   }
 
-  /// Get vendor name from SDK ID.
   static String _sdkNameFromId(String sdkId) {
     final Map<String, String> names = {
       'firebase_analytics': 'Firebase Analytics',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/haptics.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/widgets/code_block.dart';
@@ -12,7 +13,7 @@ class RejectionDecoderScreen extends StatefulWidget {
   const RejectionDecoderScreen({super.key});
 
   @override
-  State<RejectionDecoderScreen> createState() => _RejectionDecoderScreenState;
+  State<RejectionDecoderScreen> createState() => _RejectionDecoderScreenState();
 }
 
 class _RejectionDecoderScreenState extends State<RejectionDecoderScreen>

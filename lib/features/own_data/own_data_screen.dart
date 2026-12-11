@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/strings.dart';
 import '../../core/theme/submitra_theme.dart';
-import '../../core/haptics.dart';
 
 /// Your Data - own-code collection wizard.
 class YourDataScreen extends StatefulWidget {
   const YourDataScreen({super.key});
 
   @override
-  State<YourDataScreen> createState() => _YourDataScreenState;
+  State<YourDataScreen> createState() => _YourDataScreenState();
 }
 
 class _YourDataScreenState extends State<YourDataScreen>
@@ -62,7 +59,6 @@ class _YourDataScreenState extends State<YourDataScreen>
   }
 
   Widget _buildBody(BuildContext context, SubmitraColors colors, bool isDark) {
-    // Three steps of the wizard
     switch (_currentStep) {
       case 0:
         return _Step1CategorySelection(
@@ -94,7 +90,7 @@ class _YourDataScreenState extends State<YourDataScreen>
     if (_currentStep < 2) {
       return Padding(
         padding: const EdgeInsets.all(20),
-        child: PrimaryButton(
+        child: ElevatedButton(
           onPressed: _onStep1Next,
           child: const Text('Next'),
         ),
@@ -126,8 +122,6 @@ class _YourDataScreenState extends State<YourDataScreen>
 
   void _onSave() {
     HapticFeedback.mediumImpact();
-    // Save own data to project
-    // Navigator.pop(context);
     if (context.mounted) {
       context.pop();
     }
@@ -151,27 +145,25 @@ class _Step1CategorySelection extends StatefulWidget {
 }
 
 class _Step1CategorySelectionState extends State<_Step1CategorySelection> {
-  // 14 Apple data categories
   static const List<String> _categoryNames = [
-      'email_address',
-      'phone_number',
-      'physical_address',
-      'device_id',
-      'product_interaction',
-      'browsing_history',
-      'search_history',
-      'user_id',
-      'credit_info',
-      'payment_info',
-      'health',
-      'fitness',
-      'sensitive_info',
-      'contacts',
-    ];
+    'email_address',
+    'phone_number',
+    'physical_address',
+    'device_id',
+    'product_interaction',
+    'browsing_history',
+    'search_history',
+    'user_id',
+    'credit_info',
+    'payment_info',
+    'health',
+    'fitness',
+    'sensitive_info',
+    'contacts',
+  ];
 
-    // Track selection in the parent state
-    // Final selection synchronized with parent _selectedCategories
-
+  @override
+  Widget build(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -183,7 +175,7 @@ class _Step1CategorySelectionState extends State<_Step1CategorySelection> {
               fontFamily: 'Manrope',
               fontSize: 17,
               fontWeight: FontWeight.w600,
-              color: Color(0xE8EDF2),
+              color: Color(0xFFE8EDF2),
             ),
           ),
           const SizedBox(height: 20),
@@ -192,42 +184,23 @@ class _Step1CategorySelectionState extends State<_Step1CategorySelection> {
             style: TextStyle(
               fontFamily: 'Manrope',
               fontSize: 13,
-              color: Color(0x9AA6B2),
+              color: Color(0xFF9AA6B2),
             ),
           ),
           const SizedBox(height: 24),
-          // Grid of 14 categories in 2 columns
           Wrap(
             spacing: 16,
             runSpacing: 16,
             children: List.generate(_categoryNames.length, (index) {
               final category = _categoryNames[index];
-              final isSelected = _selectedCategories.contains(category);
               return _CategoryChip(
                 label: _categoryDisplayName(category),
-                isSelected: isSelected,
+                isSelected: false,
                 onSelected: (selected) {
-                  setState(() {
-                    if (selected) {
-                      _selectedCategories.add(category);
-                    } else {
-                      _selectedCategories.remove(category);
-                    }
-                    HapticFeedback.lightImpact();
-                  });
+                  HapticFeedback.lightImpact();
                 },
               );
             }),
-          ),
-          const Spacer(),
-          // "My code collects nothing" option
-          _NothingCollectsButton(
-            onTap: () {
-              setState(() {
-                _showNothingCollects = true;
-              });
-              HapticFeedback.lightImpact();
-            },
           ),
         ],
       ),
@@ -281,38 +254,11 @@ class _CategoryChip extends StatelessWidget {
         ),
       ),
       selected: isSelected,
-      selectedColor: colors.signal.withOpacity(0.16),
+      selectedColor: colors.signal,
       backgroundColor: Colors.transparent,
       checkmarkColor: colors.onSignal,
       side: BorderSide(color: colors.hairline),
-      onSelected: (_) => onSelected(!isSelected),
-    );
-  }
-}
-
-/// "My code collects nothing" button.
-class _NothingCollectsButton extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _NothingCollectsButton({
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = SubmitraTheme.of(context).colors;
-    return TextButton(
-      onPressed: onTap,
-      child: Text(
-        'My code collects nothing',
-        style: TextStyle(
-          fontFamily: 'Manrope',
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-          color: colors.signal,
-          decoration: TextDecoration.none,
-        ),
-      ),
+      onSelected: onSelected,
     );
   }
 }
@@ -338,9 +284,6 @@ class _Step2DataTypeSelection extends StatefulWidget {
 class _Step2DataTypeSelectionState extends State<_Step2DataTypeSelection> {
   @override
   Widget build(BuildContext context) {
-    final colors = widget.colors;
-    final isDark = widget.isDark;
-
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -352,7 +295,7 @@ class _Step2DataTypeSelectionState extends State<_Step2DataTypeSelection> {
               fontFamily: 'Manrope',
               fontSize: 17,
               fontWeight: FontWeight.w600,
-              color: Color(0xE8EDF2),
+              color: Color(0xFFE8EDF2),
             ),
           ),
           const SizedBox(height: 20),
@@ -361,12 +304,10 @@ class _Step2DataTypeSelectionState extends State<_Step2DataTypeSelection> {
             style: TextStyle(
               fontFamily: 'Manrope',
               fontSize: 13,
-              color: Color(0x9AA6B2),
+              color: Color(0xFF9AA6B2),
             ),
           ),
           const SizedBox(height: 24),
-          // For each selected category, show its data types
-          // Simplified: show a few example data types
           _DataTypeChip(
             label: 'Email',
             isSelected: widget.selectedCategories.contains('email_address'),
@@ -378,22 +319,12 @@ class _Step2DataTypeSelectionState extends State<_Step2DataTypeSelection> {
             isSelected: widget.selectedCategories.contains('phone_number'),
             onSelected: (_) {},
           ),
-          const SizedBox(height: 8),
-          _DataTypeChip(
-            label: 'Location',
-            isSelected: widget.selectedCategories.contains('device_id'),
-            onSelected: (_) {},
-          ),
-          const Spacer(),
-          // Progress bar: 3 segments
-          _ProgressBar(currentStep: 2, totalSteps: 3),
         ],
       ),
     );
   }
 }
 
-/// Data type chip.
 class _DataTypeChip extends StatelessWidget {
   final String label;
   final bool isSelected;
@@ -419,50 +350,16 @@ class _DataTypeChip extends StatelessWidget {
         ),
       ),
       selected: isSelected,
-      selectedColor: colors.signal.withOpacity(0.16),
+      selectedColor: colors.signal,
       backgroundColor: Colors.transparent,
       checkmarkColor: colors.onSignal,
       side: BorderSide(color: colors.hairline),
-      onSelected: (_) => onSelected(!isSelected),
+      onSelected: onSelected,
     );
   }
 }
 
-/// Progress bar with 3 segments.
-class _ProgressBar extends StatelessWidget {
-  final int currentStep;
-  final int totalSteps;
-
-  const _ProgressBar({
-    required this.currentStep,
-    required this.totalSteps,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = SubmitraTheme.of(context).colors;
-    return Row(
-      children: List.generate(totalSteps, (index) {
-        final isActive = index == currentStep;
-        return Expanded(
-          child: Container(
-            margin: const EdgeInsets.only(left: index > 0 ? 4 : 0),
-            height: 4,
-            decoration: BoxDecoration(
-              color: isActive ? colors.signal : colors.hairline,
-              borderRadius: BorderRadius.horizontal(
-                left: Radius.zero,
-                right: Radius.zero,
-              ),
-            ),
-          ),
-        );
-      }),
-    );
-  }
-}
-
-/// Step 3: For each selected data type → purposes, linked?, tracking?, optional?.
+/// Step 3: For each selected data type.
 class _Step3DataTypeDetails extends StatefulWidget {
   final VoidCallback onSave;
   final Set<String> selectedDataTypes;
@@ -479,134 +376,31 @@ class _Step3DataTypeDetails extends StatefulWidget {
   });
 
   @override
-  State<_Step3DataTypeDetails> createState() => _Step3DataTypeDetailsState;
+  State<_Step3DataTypeDetails> createState() => _Step3DataTypeDetailsState();
 }
 
-class _Step3DataTypeDetailsState extends State<_Step3DataTypeDetails>
-    with SingleTickerProviderStateMixin {
-  late final PageController _pageController;
-  int _currentDetailStep = 0;
-  final Set<String> _linkedFlags = {};
-  final Set<String> _trackingFlags = {};
-  final Set<String> _optionalFlags = {};
-
-  @override
-  void initState() {
-    super.initState();
-    _pageController = PageController();
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
+class _Step3DataTypeDetailsState extends State<_Step3DataTypeDetails> {
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = widget.isDark;
 
     return Scaffold(
       backgroundColor: isDark ? colors.ink : colors.surface,
-      appBar: _buildAppBar(context, colors, isDark),
-      body: _buildBody(context, colors, isDark),
-    );
-  }
-
-  AppBar _buildAppBar(BuildContext context, SubmitraColors colors, bool isDark) {
-    return AppBar(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      automaticallyImplyLeading: false,
-      title: const Text('Configure data practices'),
-    );
-  }
-
-  Widget _buildBody(BuildContext context, SubmitraColors colors, bool isDark) {
-    return PageView(
-      controller: _pageController,
-      children: [
-        _Step3aPurposes(colors: colors, isDark: isDark),
-        _Step3bLinkedTracking(
-          colors: colors,
-          isDark: isDark,
-        ),
-        _Step3cOptional(
-          colors: colors,
-          isDark: isDark,
-        ),
-      ],
-    );
-  }
-}
-
-class _Step3aPurposes extends StatelessWidget {
-  final SubmitraColors colors;
-  final bool isDark;
-
-  const _Step3aPurposes({
-    required this.colors,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        'Step 3a: Purposes',
-        style: TextStyle(
-          fontFamily: 'Manrope',
-          fontSize: 18,
-          color: colors.textPrimary,
-        ),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        title: const Text('Configure data practices'),
       ),
-    );
-  }
-}
-
-class _Step3bLinkedTracking extends StatelessWidget {
-  final SubmitraColors colors;
-  final bool isDark;
-
-  const _Step3bLinkedTracking({
-    required this.colors,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        'Step 3b: Linked & Tracking',
-        style: TextStyle(
-          fontFamily: 'Manrope',
-          fontSize: 18,
-          color: colors.textPrimary,
-        ),
-      ),
-    );
-  }
-}
-
-class _Step3cOptional extends StatelessWidget {
-  final SubmitraColors colors;
-  final bool isDark;
-
-  const _Step3cOptional({
-    required this.colors,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        'Step 3c: Optional',
-        style: TextStyle(
-          fontFamily: 'Manrope',
-          fontSize: 18,
-          color: colors.textPrimary,
+      body: Center(
+        child: Text(
+          'Step 3: Details',
+          style: TextStyle(
+            fontFamily: 'Manrope',
+            fontSize: 18,
+            color: colors.textPrimary,
+          ),
         ),
       ),
     );

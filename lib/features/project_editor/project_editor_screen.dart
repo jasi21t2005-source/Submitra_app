@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter/material.dart';
-import '../../core/strings.dart';
 import '../../core/widgets/pill_chip.dart';
 import '../../core/theme/submitra_theme.dart';
 import '../../data/models/project.dart';
@@ -13,7 +10,7 @@ class ProjectEditorScreen extends StatefulWidget {
   const ProjectEditorScreen({super.key});
 
   @override
-  State<ProjectEditorScreen> createState() => _ProjectEditorScreenState;
+  State<ProjectEditorScreen> createState() => _ProjectEditorScreenState();
 }
 
 class _ProjectEditorScreenState extends State<ProjectEditorScreen>
@@ -22,7 +19,6 @@ class _ProjectEditorScreenState extends State<ProjectEditorScreen>
   late final TextEditingController _bundleIdController;
   late final ScrollController _scrollController;
   bool _isEditing = false;
-  StoreTarget? _selectedStore;
   Color _selectedColor = SubmitraColors.dark().signal;
   final Set<StoreTarget> _selectedStores = {};
   final Map<String, bool> _appTraits = {
@@ -37,7 +33,6 @@ class _ProjectEditorScreenState extends State<ProjectEditorScreen>
   };
   String? _validationError;
   bool _formValid = false;
-  bool _hasUnsavedChanges = false;
 
   @override
   void initState() {
@@ -57,9 +52,6 @@ class _ProjectEditorScreenState extends State<ProjectEditorScreen>
   }
 
   void _initializeForm() {
-    // If editing existing project, populate fields
-    // final project = ModalRoute.of(context)?.settings.arguments as Project?;
-    // For now, start fresh
     _updateFormValidity();
   }
 
@@ -75,8 +67,7 @@ class _ProjectEditorScreenState extends State<ProjectEditorScreen>
   }
 
   String? _validateBundleId(String? value) {
-    if (value == null || value.isEmpty) return null; // optional
-    // Simple reverse-DNS validation
+    if (value == null || value.isEmpty) return null;
     final regex = RegExp(r'^[a-zA-Z0-9]([a-zA-Z0-9._-]*[a-zA-Z0-9])?$');
     if (!regex.hasMatch(value)) {
       return 'Enter a valid reverse-DNS format (e.g. com.company.app)';
@@ -98,7 +89,6 @@ class _ProjectEditorScreenState extends State<ProjectEditorScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Title
             Text(
               _isEditing ? 'Edit project' : 'New project',
               style: TextStyle(
@@ -111,8 +101,6 @@ class _ProjectEditorScreenState extends State<ProjectEditorScreen>
               ),
             ),
             const SizedBox(height: 20),
-
-            // App name field
             TextField(
               controller: _appNameController,
               decoration: const InputDecoration(
@@ -120,39 +108,31 @@ class _ProjectEditorScreenState extends State<ProjectEditorScreen>
               ),
             ),
             const SizedBox(height: 12),
-
-            // Bundle ID field
-            TextField(
+            TextFormField(
               controller: _bundleIdController,
-              label: 'Bundle ID',
-              hintText: 'com.company.app',
+              decoration: const InputDecoration(
+                labelText: 'Bundle ID',
+                hintText: 'com.company.app',
+              ),
               keyboardType: TextInputType.text,
-              inputFormatters [
+              inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9._-]')),
               ],
               onChanged: (_) {
                 _bundleIdController.text = _bundleIdController.text
                     .split('/')
-                    .last; // keep last part after splitting
+                    .last;
                 _updateFormValidity();
               },
               validator: _validateBundleId,
             ),
             const SizedBox(height: 12),
-
-            // Stores section
             _buildStoresSection(colors, isDark),
             const SizedBox(height: 12),
-
-            // Ticket color section
             _buildColorSection(colors, isDark),
             const SizedBox(height: 12),
-
-            // About your app toggles
             _buildAboutSection(colors, isDark),
             const SizedBox(height: 24),
-
-            // Save button
             _buildSaveButton(colors, isDark),
           ],
         ),
@@ -238,8 +218,8 @@ class _ProjectEditorScreenState extends State<ProjectEditorScreen>
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               _validationError!,
-              style: TextStyle(
-                color: Color(0xD63B3B),
+              style: const TextStyle(
+                color: Color(0xFFD63B3B),
                 fontFamily: 'Manrope',
                 fontSize: 12,
               ),
@@ -324,7 +304,7 @@ class _ProjectEditorScreenState extends State<ProjectEditorScreen>
           ),
         ),
         const SizedBox(height: 6),
-        ..._buildToggleRow(
+        _buildToggleRow(
           'Has user accounts',
           _appTraits['hasAccounts'] ?? false,
           (v) => setState(() => _appTraits['hasAccounts'] = v),
@@ -384,40 +364,37 @@ class _ProjectEditorScreenState extends State<ProjectEditorScreen>
     );
   }
 
-  List<Widget> _buildToggleRow(
+  Widget _buildToggleRow(
       String title,
       bool value,
       ValueChanged<bool> onChanged,
       SubmitraColors colors,
       bool isDark,
       ) {
-    return [
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 14,
-                  color: colors.textPrimary,
-                ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                fontFamily: 'Manrope',
+                fontSize: 14,
+                color: colors.textPrimary,
               ),
             ),
-            // Custom switch
-            _AppToggle(
-              initialValue: value,
-              onChanged: onChanged,
-              activeColor: colors.signal,
-              inactiveTrackColor: colors.hairline,
-              inactiveThumbColor: colors.paperMuted,
-            ),
-          ],
-        ),
+          ),
+          _AppToggle(
+            initialValue: value,
+            onChanged: onChanged,
+            activeColor: colors.signal,
+            inactiveTrackColor: colors.hairline,
+            inactiveThumbColor: colors.paperMuted,
+          ),
+        ],
       ),
-    ];
+    );
   }
 
   Widget _buildSaveButton(SubmitraColors colors, bool isDark) {
@@ -431,51 +408,18 @@ class _ProjectEditorScreenState extends State<ProjectEditorScreen>
   }
 
   void _onSave(BuildContext context, SubmitraColors colors, bool isDark) {
-    // Haptic feedback using built-in HapticFeedback
     HapticFeedback.mediumImpact();
-    // Save project to Hive
-    // final project = Project(
-    //   id: _generateId(),
-    //   name: _appNameController.text.trim(),
-    //   bundleId: _bundleIdController.text.isNotEmpty
-    //       ? _bundleIdController.text.trim()
-    //       : null,
-    //   stores: _selectedStores,
-    //   traits: AppTraits(
-    //     hasAccounts: _appTraits['hasAccounts'] ?? false,
-    //     thirdPartyLogin: _appTraits['thirdPartyLogin'] ?? false,
-    //     hasIAP: _appTraits['hasIAP'] ?? false,
-    //     hasSubscriptions: _appTraits['hasSubscriptions'] ?? false,
-    //     hasAds: _appTraits['hasAds'] ?? false,
-    //     hasUGC: _appTraits['hasUGC'] ?? false,
-    //     forKids: _appTraits['forKids'] ?? false,
-    //     usesTracking: _appTraits['usesTracking'] ?? false,
-    //   ),
-    //   sdkIds: [], // will be populated from SDK picker
-    //   ownData: [], // will be populated from Your Data screen
-    //   permissions: [], // will be populated from Permissions screen
-    //   checklist: {},
-    //   createdAt: DateTime.now(),
-    //   updatedAt: DateTime.now(),
-    //   colorTag: _selectedColor == SubmitraColors.dark().cleared ? 'cleared'
-    //       : _selectedColor == SubmitraColors.dark().rejected ? 'rejected'
-    //           : _selectedColor == SubmitraColors.dark().info ? 'info' : 'signal',
-    // );
-    // await Hive.box('projects').add(project.toMap());
-    // Navigator.pop(context);
     if (context.mounted) {
       context.pop();
     }
   }
 
   void _onCancel() {
-    // Check for unsaved changes confirm
     HapticFeedback.lightImpact();
     Navigator.pop(context);
   }
 }
 
-/// Store toggle widget.
 class _StoreToggle extends StatelessWidget {
   final String label;
   final bool isSelected;
@@ -489,16 +433,14 @@ class _StoreToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = SubmitraTheme.of(context).colors;
     return PillChip(
       label: label,
       selected: isSelected,
-      onSelectedChanged: onSelected,
+      onSelectedChanged: () => onSelected(!isSelected),
     );
   }
 }
 
-/// Color swatch widget.
 class _ColorSwatch extends StatelessWidget {
   final String label;
   final Color color;
@@ -515,17 +457,16 @@ class _ColorSwatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
-    final isSelectedBool = isSelected;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: GestureDetector(
-        onTap: () => onSelected(),
+        onTap: onSelected,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: isSelectedBool ? color.withOpacity(0.16) : Colors.transparent,
+            color: isSelected ? color.withValues(alpha: 0.16) : Colors.transparent,
             border: Border.all(
-              color: isSelectedBool ? colors.signal : colors.hairline,
+              color: isSelected ? colors.signal : colors.hairline,
               width: 1,
             ),
             borderRadius: BorderRadius.circular(10),
@@ -536,7 +477,7 @@ class _ColorSwatch extends StatelessWidget {
               fontFamily: 'Manrope',
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: isSelectedBool ? colors.onSignal : colors.textPrimary,
+              color: isSelected ? colors.onSignal : colors.textPrimary,
               letterSpacing: 0.5,
             ),
           ),
@@ -546,7 +487,6 @@ class _ColorSwatch extends StatelessWidget {
   }
 }
 
-/// App toggle (custom switch).
 class _AppToggle extends StatefulWidget {
   final bool initialValue;
   final ValueChanged<bool> onChanged;
@@ -576,16 +516,10 @@ class _AppToggleState extends State<_AppToggle> {
   }
 
   @override
-  void dispose() {
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final colors = SubmitraTheme.of(context).colors;
     return Switch(
       activeColor: widget.activeColor,
-      activeTrackColor: widget.activeColor.withOpacity(0.16),
+      activeTrackColor: widget.activeColor.withValues(alpha: 0.16),
       inactiveTrackColor: widget.inactiveTrackColor,
       inactiveThumbColor: widget.inactiveThumbColor,
       value: _value,

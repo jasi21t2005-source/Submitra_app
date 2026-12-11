@@ -1,5 +1,3 @@
-import '../core/strings.dart';
-
 /// Checklist item with optional section, why text, guideline code, and applicability.
 class ChecklistItem {
   final String id;

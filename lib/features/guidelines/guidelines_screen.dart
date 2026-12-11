@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/strings.dart';
@@ -11,7 +12,7 @@ class GuidelinesScreen extends StatefulWidget {
   const GuidelinesScreen({super.key});
 
   @override
-  State<GuidelinesScreen> createState() => _GuidelinesScreenState;
+  State<GuidelinesScreen> createState() => _GuidelinesScreenState();
 }
 
 class _GuidelinesScreenState extends State<GuidelinesScreen>

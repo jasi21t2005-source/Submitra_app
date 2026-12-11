@@ -55,14 +55,14 @@ class RejectionParser {
             ),
           );
 
-      if (exact.code?.isNotEmpty == true && exact.code != code) {
+      if (exact != null && exact.code.isNotEmpty && exact.code != code) {
         // Try parent code match (e.g. 5.1.1(v) → 5.1.1)
         final parentCode = _parentCode(code);
         final parentMatch = guidelinesCatalog?.firstWhere(
               (g) => g.code == parentCode || g.parentCode == parentCode,
               orElse: () => Guideline(code: parentCode, title: parentCode, summary: '', commonCauses: [], fixSteps: [], replyTemplate: '', keywords: [], officialUrl: ''),
             );
-        if (parentMatch.code?.isNotEmpty == true) {
+        if (parentMatch != null && parentMatch.code.isNotEmpty) {
           matched.add(ParsedResult(
             guideline: parentMatch,
             matchType: 'parentCode',
@@ -72,7 +72,7 @@ class RejectionParser {
         }
       }
 
-      if (exact.code.isNotEmpty) {
+      if (exact != null && exact.code.isNotEmpty) {
         matched.add(ParsedResult(
           guideline: exact,
           matchType: 'exact',
@@ -122,9 +122,7 @@ class RejectionParser {
   /// Get the parent code from a full guideline code.
   /// E.g. "5.1.1(v)" → "5.1.1", "5.1.1" → "5.1"
   static String _parentCode(String code) {
-    // Remove parenthetical first
     final withoutParen = code.replaceAll(RegExp(r'\([a-z]+\)'), '').trim();
-    // Get the first two parts
     final parts = withoutParen.split('.');
     if (parts.length >= 2) {
       return '${parts[0]}.${parts[1]}';
@@ -142,15 +140,12 @@ class RejectionParser {
 
     for (final guideline in catalog) {
       var score = 0.0;
-      // Check title
       if (guideline.title.toLowerCase().contains(lower)) {
         score += 10;
       }
-      // Check summary
       if (guideline.summary.toLowerCase().contains(lower)) {
         score += 5;
       }
-      // Check keywords
       for (final kw in guideline.keywords) {
         if (lower.contains(kw.toLowerCase())) {
           score += 3;
@@ -162,7 +157,7 @@ class RejectionParser {
     }
 
     // Sort by score descending and take top 3
-    final sorted = scores.entries..sort((a, b) => b.compareTo(a));
+    final sorted = scores.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     final result = <ParsedResult>[];
     int count = 0;
     for (final entry in sorted) {
@@ -203,5 +198,5 @@ class ParsedResult {
 
   @override
   String toString() =>
-      'ParsedResult{$guideline.code: ${guideline.title}, match: $matchType}';
+      'ParsedResult{${guideline.code}: ${guideline.title}, match: $matchType}';
 }

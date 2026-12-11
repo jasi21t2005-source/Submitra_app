@@ -1,7 +1,7 @@
-import '../core/strings.dart';
+import 'data_practice.dart';
 
 /// SDK entry from sdks.json.
-classSdk {
+class Sdk {
   final String id;
   final String name;
   final String vendor;
@@ -10,7 +10,7 @@ classSdk {
   final List<DataPractice> practices;
   final String notes;
 
- Sdk({
+  const Sdk({
     required this.id,
     required this.name,
     required this.vendor,
@@ -20,7 +20,7 @@ classSdk {
     required this.notes,
   });
 
-  factorySdk.fromMap(Map<String, dynamic> map) =>Sdk(
+  factory Sdk.fromMap(Map<String, dynamic> map) => Sdk(
     id: map['id'] ?? '',
     name: map['name'] ?? '',
     vendor: map['vendor'] ?? '',

@@ -166,7 +166,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen>
       nextStep = 'Configure your data';
     } else if (project?.permissions.isEmpty ?? true) {
       nextStep = 'Add permissions';
-    } else if (project?.checklist.values?.any((e) => e) ?? false) {
+    } else if (project?.checklist.values.any((e) => e) ?? false) {
       nextStep = 'View outputs';
     } else {
       nextStep = 'Complete checklist';

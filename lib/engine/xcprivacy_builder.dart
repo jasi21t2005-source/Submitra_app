@@ -1,22 +1,13 @@
-import '../data/models/project.dart';
+import '../data/models/project.dart' hide Sdk;
 import '../data/models/sdk.dart';
+import 'privacy_aggregator.dart';
 
 /// Generate a valid Apple PrivacyInfo.xcprivacy plist XML string.
-/// - NSPrivacyTracking (bool, true if any tracking)
-/// - NSPrivacyTrackingDomains (empty array; note to fill in if tracking is true)
-/// - NSPrivacyCollectedDataTypes (array of dicts with type, linked, tracking, purposes)
-/// - NSPrivacyAccessedAPITypes from Reason APIs questions
-/// Proper XML header and DOCTYPE. Indent with tabs like Xcode.
 class XcprivacyBuilder {
-  /// Build the plist XML string for PrivacyInfo.xcprivacy.
   static String build(Project project, List<Sdk> sdkCatalog) {
-    // Aggregate practices
     final merged = PrivacyAggregator.merge(project, sdkCatalog);
-
-    // Determine tracking status
     final tracking = merged.values.any((p) => p.usedForTracking);
 
-    // Build collected data types array
     final dataTypes = <Map<String, dynamic>>[];
     merged.forEach((dataType, practice) {
       dataTypes.add({
@@ -28,43 +19,41 @@ class XcprivacyBuilder {
       });
     });
 
-    // Build accessed API types from Reason APIs questions
-    // For Submitra itself: check if Hive/file APIs are used
     final accessedApis = _buildAccessedApis();
 
-    // Build the plist
     final buffer = StringBuffer();
-
-    // XML header
     buffer.writeln('<?xml version="1.0" encoding="UTF-8"?>');
-    // DOCTYPE
     buffer.writeln(
         '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">');
     buffer.writeln('<plist version="1.0">');
     buffer.writeln('<dict>');
 
-    // NSPrivacyTracking
     buffer.writeln('<key>NSPrivacyTracking</key>');
-    buffer.writeln('<true/>');
+    buffer.writeln(tracking ? '<true/>' : '<false/>');
 
-    // NSPrivacyTrackingDomains
     buffer.writeln('<key>NSPrivacyTrackingDomains</key>');
     buffer.writeln('<array/>');
 
-    // NSPrivacyCollectedDataTypes
     buffer.writeln('<key>NSPrivacyCollectedDataTypes</key>');
     buffer.writeln('<array>');
     for (final dt in dataTypes) {
       buffer.writeln('<dict>');
       dt.forEach((key, value) {
         buffer.writeln('<key>$key</key>');
-        buffer.writeln('<string>$value</string>');
+        if (value is List) {
+          buffer.writeln('<array>');
+          for (final item in value) {
+            buffer.writeln('<string>$item</string>');
+          }
+          buffer.writeln('</array>');
+        } else {
+          buffer.writeln('<string>$value</string>');
+        }
       });
       buffer.writeln('</dict>');
     }
     buffer.writeln('</array>');
 
-    // NSPrivacyAccessedAPITypes
     buffer.writeln('<key>NSPrivacyAccessedAPITypes</key>');
     buffer.writeln('<array>');
     for (final api in accessedApis) {
@@ -83,7 +72,6 @@ class XcprivacyBuilder {
     return buffer.toString();
   }
 
-  /// Build the NSPrivacyCollectedDataType constant for a given data type.
   static String _typeConstant(String dataType) {
     final Map<String, String> mapping = {
       'email_address': 'NSPrivacyCollectedDataTypeEmailAddress',
@@ -113,7 +101,6 @@ class XcprivacyBuilder {
     return mapping[dataType] ?? 'NSPrivacyCollectedDataTypeOtherData';
   }
 
-  /// Build an array of purpose strings.
   static List<String> _purposesArray(Set<String> purposes) {
     if (purposes.isEmpty) return [];
     return purposes
@@ -121,7 +108,6 @@ class XcprivacyBuilder {
         .toList();
   }
 
-  /// Get the purpose constant string.
   static String _purposeConstant(String purpose) {
     final Map<String, String> mapping = {
       'third_party_advertising': 'ThirdPartyAdvertising',
@@ -134,17 +120,11 @@ class XcprivacyBuilder {
     return mapping[purpose] ?? 'OtherPurposes';
   }
 
-  /// Build the NSPrivacyAccessedAPITypes array from Reason API questions.
   static List<Map<String, String>> _buildAccessedApis() {
-    // For Submitra itself, we check if any file timestamp APIs are used.
-    // In a real app, these would come from user answers on the Outputs screen.
-    // Here we include File timestamp as an example.
     return [
       {
         'NSPrivacyAccessedAPICategoryFileTimestamp': 'C617.1',
       },
-      // UserDefaults would be CA92.1 but that's not in the accessed API categories
-      // per Apple's spec - only specific categories are allowed
     ];
   }
 }

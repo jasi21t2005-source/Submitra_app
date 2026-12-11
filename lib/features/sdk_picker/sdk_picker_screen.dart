@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/haptics.dart';
@@ -10,7 +11,7 @@ class SdkPickerScreen extends StatefulWidget {
   const SdkPickerScreen({super.key});
 
   @override
-  State<SdkPickerScreen> createState() => _SdkPickerScreenState;
+  State<SdkPickerScreen> createState() => _SdkPickerScreenState();
 }
 
 class _SdkPickerScreenState extends State<SdkPickerScreen>
@@ -22,7 +23,6 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
   late final FocusNode _focusNode;
   bool _isLoading = true;
 
-  // SDK catalog data (normally from sdks.json via CatalogLoader)
   final List<Map<String, dynamic>> _allSdkEntries = [
     {'id': 'firebase_analytics', 'name': 'Firebase Analytics', 'vendor': 'Google', 'category': 'analytics'},
     {'id': 'firebase_crashlytics', 'name': 'Firebase Crashlytics', 'vendor': 'Google', 'category': 'crash'},
@@ -43,7 +43,6 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
     {'id': 'google_maps', 'name': 'Google Maps', 'vendor': 'Google', 'category': 'maps'},
   ];
 
-  // Category filter options
   final List<String> _categories = [
     'All',
     'Analytics',
@@ -72,17 +71,14 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
   }
 
   Future<void> _loadCatalog() async {
-    // In a real app, load from CatalogLoader
-    // For now, simulated delay
     await Future.delayed(const Duration(milliseconds: 500));
     setState(() => _isLoading = false);
   }
 
-  // Filter SDKs by category and search
   List<Map<String, dynamic>> get filteredSdkEntries {
-    return _allSdkEntries.where(( sdk) {
+    return _allSdkEntries.where((sdk) {
       final matchesCategory =
-          _selectedCategory == 'All' || sdk['category'] == _selectedCategory;
+          _selectedCategory == 'All' || sdk['category'] == _selectedCategory.toLowerCase();
       final matchesSearch = sdk['name']
           .toLowerCase()
           .contains(_filter.toLowerCase());
@@ -92,8 +88,7 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
 
   @override
   Widget build(BuildContext context) {
-    final submitraColors = SubmitraTheme.of(context).colors;
-    final colors = submitraColors;
+    final colors = SubmitraTheme.of(context).colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -117,7 +112,6 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
         onPressed: () => context.pop(),
       ),
       actions: [
-        // Done button
         TextButton(
           onPressed: _onDonePressed,
           child: Text(
@@ -146,84 +140,89 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
       bool isDark,
       List<Map<String, dynamic>> filteredEntries,
       ) {
-    // Category filter chips
     final categoryChipRows = <Widget>[];
     for (var i = 0; i < _categories.length; i++) {
       final isSelected = _selectedCategory == _categories[i];
-      categoryChipRows.add Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: FilterChip(
-          label: Text(
-            _categories[i],
-            style: TextStyle(
-              fontFamily: 'Manrope',
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: isSelected ? colors.onSignal : colors.textPrimary,
+      categoryChipRows.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: FilterChip(
+            label: Text(
+              _categories[i],
+              style: TextStyle(
+                fontFamily: 'Manrope',
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: isSelected ? colors.onSignal : colors.textPrimary,
+              ),
             ),
+            selected: isSelected,
+            onSelected: (bool selected) {
+              setState(() {
+                _selectedCategory = selected ? _categories[i] : 'All';
+                _searchController.clear();
+                _filter = '';
+              });
+            },
+            selectedColor: colors.signal,
+            backgroundColor: Colors.transparent,
+            checkmarkColor: colors.onSignal,
+            side: BorderSide(color: isSelected ? colors.signal : colors.hairline),
           ),
-          selected: isSelected,
-          onSelected: (bool selected) {
-            setState(() {
-              _selectedCategory = selected ? _categories[i] : 'All';
-              // Reset search when category changes
-              _searchController.clear();
-              _filter = '';
-            });
-          },
-          selectedColor: colors.signal.withOpacity(0.16),
-          backgroundColor: Colors.transparent,
-          checkmarkColor: colors.onSignal,
-          side: BorderSide(color: isSelected ? colors.signal : colors.hairline),
         ),
       );
     }
 
-    // SDK list grouped by category
     final sdkByCategory = <String, List<Map<String, dynamic>>>{};
     for (final sdk in filteredEntries) {
-      if (sdkByCategory[sdk['category']] == null) {
-        sdkByCategory[sdk['category']] = [];
+      final cat = sdk['category'] ?? 'other';
+      if (sdkByCategory[cat] == null) {
+        sdkByCategory[cat] = [];
       }
-      sdkByCategory[sdk['category']]!.add(sdk);
+      sdkByCategory[cat]!.add(sdk);
     }
 
     final widgets = <Widget>[];
     for (final category in _categories) {
-      final sdkList = sdkByCategory[category] ?? [];
+      if (category == 'All') continue;
+      final catKey = category.toLowerCase();
+      final sdkList = sdkByCategory[catKey] ?? [];
+      if (sdkList.isEmpty) continue;
 
-      // Category header
-      widgets.add Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 4),
-        child: Text(
-          category,
-          style: TextStyle(
-            fontFamily: 'Manrope',
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.2,
-            color: colors.textTertiary,
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 4),
+          child: Text(
+            category,
+            style: TextStyle(
+              fontFamily: 'Manrope',
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.2,
+              color: colors.textTertiary,
+            ),
           ),
         ),
       );
 
-      // SDK rows
       for (final sdk in sdkList) {
         final isSelected = _selectedSdkIds.contains(sdk['id']);
-        widgets.add _SdkRow(
-          sdk: sdk,
-          isSelected: isSelected,
-          onToggle: (selected) {
-            setState(() {
-              if (selected) {
-                _selectedSdkIds.add(sdk['id']);
-              } else {
-                _selectedSdkIds.remove(sdk['id']);
-              }
-              HapticFeedback.selectionClick();
-            });
-          },
-          colors: colors,
+        widgets.add(
+          _SdkRowItem(
+            sdk: sdk,
+            isSelected: isSelected,
+            onToggle: (selected) {
+              setState(() {
+                if (selected) {
+                  _selectedSdkIds.add(sdk['id']);
+                } else {
+                  _selectedSdkIds.remove(sdk['id']);
+                }
+                HapticFeedback.selectionClick();
+              });
+            },
+            colors: colors,
+          ),
         );
       }
     }
@@ -233,7 +232,6 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Search field
           _SearchField(
             controller: _searchController,
             focusNode: _focusNode,
@@ -243,21 +241,16 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
             hint: 'Search 17 SDKs',
           ),
           const SizedBox(height: 16),
-          // Category chips
           Wrap(
             spacing: 8,
             children: categoryChipRows,
           ),
           const SizedBox(height: 24),
-          // SDK list (will be built above)
           ...widgets,
-          const Spacer(),
-          // "Not listed?" row
+          const SizedBox(height: 24),
           _NotListedRow(
             onTap: () {
-              // Explain to declare under "Your data"
               HapticFeedback.lightImpact();
-              // Show a snackbar or dialog
             },
           ),
         ],
@@ -265,23 +258,51 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
     );
   }
 
-  Widget _SdkRow({
-    required Map<String, dynamic> sdk,
-    required bool isSelected,
-    required ValueChanged<bool> onToggle,
-    required SubmitraColors colors,
-  }) {
+  Widget _buildBottomBar(
+      BuildContext context, SubmitraColors colors, bool isDark,
+      ) {
+    return Container(
+      margin: const EdgeInsets.only(top: 20, left: 20, right: 20, bottom: 20),
+      child: PrimaryButton(
+        onPressed: _onDonePressed,
+        text: 'Done · ${_selectedSdkIds.length} selected',
+      ),
+    );
+  }
+
+  void _onDonePressed() {
+    HapticFeedback.mediumImpact();
+    if (context.mounted) {
+      context.pop();
+    }
+  }
+}
+
+class _SdkRowItem extends StatelessWidget {
+  final Map<String, dynamic> sdk;
+  final bool isSelected;
+  final ValueChanged<bool> onToggle;
+  final SubmitraColors colors;
+
+  const _SdkRowItem({
+    required this.sdk,
+    required this.isSelected,
+    required this.onToggle,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          // Vendor initials in a rounded square
           Container(
             width: 36,
             height: 36,
             decoration: BoxDecoration(
               color: colors.surfaceRaised,
-              border: BorderSide(color: colors.hairline),
+              border: Border.all(color: colors.hairline),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Center(
@@ -297,7 +318,6 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
             ),
           ),
           const SizedBox(width: 12),
-          // SDK info
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,15 +342,14 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
               ],
             ),
           ),
-          // Custom checkbox (rounded square 22px)
           GestureDetector(
             onTap: () => onToggle(!isSelected),
             child: Container(
               width: 22,
               height: 22,
               decoration: BoxDecoration(
-                color: isSelected ? colors.signal.withOpacity(0.16) : Colors.transparent,
-                border: BorderSide(color: isSelected ? colors.signal : colors.hairline),
+                color: isSelected ? colors.signal.withValues(alpha: 0.16) : Colors.transparent,
+                border: Border.all(color: isSelected ? colors.signal : colors.hairline),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: isSelected
@@ -356,30 +375,8 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
         .join();
     return initials.length >= 2 ? initials : vendor.substring(0, min(2, vendor.length));
   }
-
-  Widget _buildBottomBar(
-      BuildContext context, SubmitraColors colors, bool isDark,
-      ) {
-    return Container(
-      margin: const EdgeInsets.only(top: 20, left: 20, right: 20),
-      child: PrimaryButton(
-        onPressed: _onDonePressed,
-        text: 'Done · 5 selected',
-      ),
-    );
-  }
-
-  void _onDonePressed() {
-    HapticFeedback.mediumImpact();
-    // Mark SDK step as reviewed
-    // Store in settings
-    if (context.mounted) {
-      context.pop();
-    }
-  }
 }
 
-/// Search field at top (sticky).
 class _SearchField extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -395,8 +392,7 @@ class _SearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final submitraColors = SubmitraTheme.of(context).colors;
-    final colors = submitraColors;
+    final colors = SubmitraTheme.of(context).colors;
     return TextField(
       controller: controller,
       focusNode: focusNode,
@@ -433,7 +429,6 @@ class _SearchField extends StatelessWidget {
   }
 }
 
-/// "Not listed?" row at the end.
 class _NotListedRow extends StatelessWidget {
   final VoidCallback onTap;
 
@@ -443,36 +438,32 @@ class _NotListedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final submitraColors = SubmitraTheme.of(context).colors;
-    final colors = submitraColors;
-    return Padding(
-      padding: const EdgeInsets.only(top: 24),
-      child: Row(
-        children: [
-          Text(
-            'Not listed?',
+    final colors = SubmitraTheme.of(context).colors;
+    return Row(
+      children: [
+        Text(
+          'Not listed?',
+          style: TextStyle(
+            fontFamily: 'Manrope',
+            fontSize: 13,
+            color: colors.textSecondary,
+          ),
+        ),
+        const Spacer(),
+        GestureDetector(
+          onTap: onTap,
+          child: Text(
+            'Declare it under "Your data"',
             style: TextStyle(
               fontFamily: 'Manrope',
               fontSize: 13,
-              color: colors.textSecondary,
+              color: colors.signal,
+              fontWeight: FontWeight.w500,
+              decoration: TextDecoration.underline,
             ),
           ),
-          const Spacer(),
-          GestureDetector(
-            onTap: onTap,
-            child: Text(
-              'Declare it under "Your data"',
-              style: TextStyle(
-                fontFamily: 'Manrope',
-                fontSize: 13,
-                color: colors.signal,
-                fontWeight: FontWeight.w500,
-                decoration: TextDecoration.underline,
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

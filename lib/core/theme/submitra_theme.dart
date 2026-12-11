@@ -144,16 +144,16 @@ class SubmitraColors extends ThemeExtension<SubmitraColors> {
 
   static SubmitraColors lerpLight(double t) =>
       SubmitraColors.light().copyWith(
-        ink: Color.lerp(ink, const Color(0xF6F3EC), t)!,
-        surface: Color.lerp(surface, const Color(0xFFFFFF), t)!,
-        hairline: Color.lerp(hairline, const Color(0xDDD6C8), t)!,
+        ink: Color.lerp(SubmitraColors.light().ink, const Color(0xFFF6F3EC), t)!,
+        surface: Color.lerp(SubmitraColors.light().surface, const Color(0xFFFFFFFF), t)!,
+        hairline: Color.lerp(SubmitraColors.light().hairline, const Color(0xFFDDD6C8), t)!,
       );
 
   static SubmitraColors lerpDark(double t) =>
       SubmitraColors.dark().copyWith(
-        ink: Color.lerp(ink, const Color(0x0E1116), t)!,
-        surface: Color.lerp(surface, const Color(0x161B22), t)!,
-        hairline: Color.lerp(hairline, const Color(0x2A323C), t)!,
+        ink: Color.lerp(SubmitraColors.dark().ink, const Color(0xFF0E1116), t)!,
+        surface: Color.lerp(SubmitraColors.dark().surface, const Color(0xFF161B22), t)!,
+        hairline: Color.lerp(SubmitraColors.dark().hairline, const Color(0xFF2A323C), t)!,
       );
 }
 
@@ -375,14 +375,14 @@ class SubmitraTypography extends ThemeExtension<SubmitraTypography> {
 
   static SubmitraTypography lerpLight(double t) =>
       SubmitraTypography.light().copyWith(
-        displayL: TextStyle.lerp(displayL, const TextStyle(), t)!,
-        displayM: TextStyle.lerp(displayM, const TextStyle(), t)!,
+        displayL: TextStyle.lerp(SubmitraTypography.light().displayL, const TextStyle(), t)!,
+        displayM: TextStyle.lerp(SubmitraTypography.light().displayM, const TextStyle(), t)!,
       );
 
   static SubmitraTypography lerpDark(double t) =>
       SubmitraTypography.dark().copyWith(
-        displayL: TextStyle.lerp(displayL, const TextStyle(), t)!,
-        displayM: TextStyle.lerp(displayM, const TextStyle(), t)!,
+        displayL: TextStyle.lerp(SubmitraTypography.dark().displayL, const TextStyle(), t)!,
+        displayM: TextStyle.lerp(SubmitraTypography.dark().displayM, const TextStyle(), t)!,
       );
 }
 
@@ -467,9 +467,11 @@ class SubmitraTheme {
       surface: SubmitraColors.light().surface,
       onSurface: SubmitraColors.light().textPrimary,
     ),
-    textTheme: const TextTheme().apply(
-      bodyFont: SubmitraTypography.light().body,
-      displayFont: SubmitraTypography.light().displayL,
+    textTheme: TextTheme(
+      bodyLarge: SubmitraTypography.light().body,
+      bodyMedium: SubmitraTypography.light().body,
+      displayLarge: SubmitraTypography.light().displayL,
+      displayMedium: SubmitraTypography.light().displayM,
     ),
     extensions: [
       SubmitraColors.light(),
@@ -513,9 +515,11 @@ class SubmitraTheme {
       surface: SubmitraColors.dark().surface,
       onSurface: SubmitraColors.dark().textPrimary,
     ),
-    textTheme: const TextTheme().apply(
-      bodyFont: SubmitraTypography.dark().body,
-      displayFont: SubmitraTypography.dark().displayL,
+    textTheme: TextTheme(
+      bodyLarge: SubmitraTypography.dark().body,
+      bodyMedium: SubmitraTypography.dark().body,
+      displayLarge: SubmitraTypography.dark().displayL,
+      displayMedium: SubmitraTypography.dark().displayM,
     ),
     extensions: [
       SubmitraColors.dark(),

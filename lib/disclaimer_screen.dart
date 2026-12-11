@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../core/strings.dart';
-import '../../core/theme/submitra_theme.dart';
+import 'package:go_router/go_router.dart';
+import 'core/strings.dart';
+import 'core/theme/submitra_theme.dart';
 
 /// Disclaimer screen.
 class DisclaimerScreen extends StatefulWidget {
   const DisclaimerScreen({super.key});
 
   @override
-  State<DisclaimerScreen> createState() => _DisclaimerScreenState;
+  State<DisclaimerScreen> createState() => _DisclaimerScreenState();
 }
 
 class _DisclaimerScreenState extends State<DisclaimerScreen> {
