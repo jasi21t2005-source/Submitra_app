@@ -149,10 +149,10 @@ class _EmptyPermissionsState extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
+          Icon(
             Icons.lock,
             size: 80,
-            color: Color(0xFF5C6773),
+            color: colors.textSecondary,
           ),
           const SizedBox(height: 24),
           Text(

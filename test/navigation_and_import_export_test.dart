@@ -49,6 +49,13 @@ void main() {
       await tester.tap(find.text('Privacy Policy'));
       await tester.pumpAndSettle();
       expect(find.text('Privacy Policy'), findsOneWidget);
+      expect(find.text('Information stored on your device'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Policy updates and contact'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining('jasi21t2005@gmail.com'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
       await tester.pumpAndSettle();

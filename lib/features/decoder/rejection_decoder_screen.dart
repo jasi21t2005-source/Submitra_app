@@ -117,24 +117,24 @@ class _RejectionDecoderScreenState extends State<RejectionDecoderScreen>
 
           // Results
           if (_lastDecodedMessage.isNotEmpty || _isProcessing) ...[
-            const Text(
+            Text(
               'Results:',
               style: TextStyle(
                 fontFamily: 'Manrope',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFFE8EDF2),
+                color: colors.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
             _buildResults(context),
           ] else ...[
-            const Text(
+            Text(
               'No guideline number found. Possible matches will appear by keywords.',
               style: TextStyle(
                 fontFamily: 'Manrope',
                 fontSize: 14,
-                color: Color(0xFF5C6773),
+                color: colors.textSecondary,
               ),
             ),
           ],

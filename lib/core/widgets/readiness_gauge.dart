@@ -95,12 +95,12 @@ class _ReadinessGaugeState extends State<ReadinessGauge>
             children: [
               Text(
                 _formatScore(animatedScore),
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'JetBrainsMono',
                   fontSize: 28,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.5,
-                  color: Color(0xFFE8EDF2),
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),

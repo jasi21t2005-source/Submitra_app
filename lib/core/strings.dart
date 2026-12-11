@@ -143,23 +143,12 @@ const settingsHapticsOn = 'Haptics on';
 const settingsHapticsOff = 'Haptics off';
 const settingsDataExport = 'Export all projects';
 const settingsDataImport = 'Import projects';
-const settingsDataDelete = 'Delete all data';
+const settingsDataDelete = 'Delete all projects';
 const settingsAbout = 'About';
 const settingsPrivacyPolicy = 'Privacy Policy';
 const settingsDisclaimer = 'Disclaimer';
 const settingsVersion = 'Version {version}';
 const settingsContact = 'Contact';
-const settingsContactEmail = '{CONTACT_EMAIL}';
-
-// About screen
-const aboutPrivacyPolicyShort =
-    'Submitra collects no data, works fully offline, stores projects only on the device, '
-    'no analytics, no tracking, no third parties.';
-
-// In-app privacy policy screen
-const inAppPrivacyPolicyOverview =
-    'Submitra collects no data, works fully offline, stores projects only on the device, '
-    'no analytics, no tracking, no third parties.';
 
 // Disclaimer screen
 const disclaimerText =
@@ -170,8 +159,7 @@ const disclaimerText =
 // Version constant
 const appVersion = '1.0.0';
 
-// Contact email placeholder
-const contactEmailPlaceholder = 'contact@submitra.app';
+const supportEmail = 'jasi21t2005@gmail.com';
 
 // Permission entry titles
 const permissionCamera = 'Camera';

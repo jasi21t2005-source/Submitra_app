@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/router.dart';
 import '../../core/strings.dart';
 import '../../core/theme/submitra_theme.dart';
+import '../../core/theme/theme_preference.dart';
 import '../../data/repositories/project_repository.dart';
 
 /// Settings screen - grouped preferences and actions.
@@ -20,27 +21,16 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final GlobalKey _exportTileKey = GlobalKey();
   bool _isExporting = false;
-  bool _isDark = false;
-  bool _isLight = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final brightness =
-        WidgetsBinding.instance.platformDispatcher.platformBrightness;
-    _isDark = brightness == Brightness.dark;
-    _isLight = brightness == Brightness.light;
-  }
+  bool _isSavingTheme = false;
 
   @override
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: colors.ink,
       appBar: _buildAppBar(context, colors),
-      body: _buildBody(context, colors, isDark),
+      body: _buildBody(context, colors),
     );
   }
 
@@ -64,7 +54,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildBody(BuildContext context, SubmitraColors colors, bool isDark) {
+  Widget _buildBody(BuildContext context, SubmitraColors colors) {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -81,11 +71,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     BuildContext context,
     SubmitraColors colors,
   ) {
+    final preference = ThemePreference.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Appearance',
+          settingsAppearance,
           style: TextStyle(
             fontFamily: 'Manrope',
             fontSize: 14,
@@ -94,49 +85,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        _ThemeToggle(
-          selected: _isDark,
-          onChanged: (isDark) {
-            setState(() {
-              _isDark = isDark;
-              _isLight = !isDark;
-              HapticFeedback.lightImpact();
-            });
+        RadioGroup<ThemeMode>(
+          groupValue: preference.mode,
+          onChanged: (mode) {
+            if (mode != null) _saveTheme(preference, mode);
           },
-        ),
-        const SizedBox(height: 4),
-        _ThemeOption(
-          label: 'System',
-          value: WidgetsBinding.instance.platformDispatcher.platformBrightness ==
-              Brightness.dark,
-          onTap: () {
-            HapticFeedback.lightImpact();
-          },
-        ),
-        _ThemeOption(
-          label: 'Dark',
-          value: _isDark,
-          onTap: () {
-            setState(() {
-              _isDark = true;
-              _isLight = false;
-            });
-            HapticFeedback.lightImpact();
-          },
-        ),
-        _ThemeOption(
-          label: 'Light',
-          value: _isLight,
-          onTap: () {
-            setState(() {
-              _isDark = false;
-              _isLight = true;
-            });
-            HapticFeedback.lightImpact();
-          },
+          child: Column(
+            children: [
+              for (final (mode, label) in const [
+                (ThemeMode.system, settingsThemeSystem),
+                (ThemeMode.dark, settingsThemeDark),
+                (ThemeMode.light, settingsThemeLight),
+              ])
+                RadioListTile<ThemeMode>(
+                  value: mode,
+                  enabled: !_isSavingTheme,
+                  title: Text(label),
+                ),
+            ],
+          ),
         ),
       ],
     );
+  }
+
+  Future<void> _saveTheme(ThemePreference preference, ThemeMode mode) async {
+    if (_isSavingTheme || mode == preference.mode) return;
+    setState(() => _isSavingTheme = true);
+    HapticFeedback.lightImpact();
+    try {
+      await preference.setMode(mode);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save the appearance setting.')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSavingTheme = false);
+    }
   }
 
   Widget _buildDataSection(BuildContext context, SubmitraColors colors) {
@@ -172,8 +158,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 8),
         _SettingRow(
           leading: Icons.delete_rounded,
-          title: 'Delete all data',
-          subtitle: 'Delete all projects and settings',
+          title: settingsDataDelete,
+          subtitle: 'Remove all saved projects from this device',
           onTap: () => _showDeleteConfirm(context, colors),
         ),
       ],
@@ -271,8 +257,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 8),
         _SettingRow(
           leading: Icons.contact_phone_rounded,
-          title: 'Contact',
-          subtitle: 'Contact us',
+          title: settingsContact,
+          subtitle: supportEmail,
           onTap: _onContactTap,
         ),
         const SizedBox(height: 8),
@@ -295,29 +281,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _onContactTap() async {
     HapticFeedback.lightImpact();
-    final uri = Uri.parse('mailto:$contactEmailPlaceholder');
+    final uri = Uri(scheme: 'mailto', path: supportEmail);
     try {
       final launched = await launchUrl(uri);
       if (!launched && mounted) {
         await Clipboard.setData(
-          const ClipboardData(text: contactEmailPlaceholder),
+          const ClipboardData(text: supportEmail),
         );
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Contact email copied: $contactEmailPlaceholder'),
+            content: Text('Contact email copied: $supportEmail'),
           ),
         );
       }
     } catch (_) {
       if (!mounted) return;
       await Clipboard.setData(
-        const ClipboardData(text: contactEmailPlaceholder),
+        const ClipboardData(text: supportEmail),
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Contact email copied: $contactEmailPlaceholder'),
+          content: Text('Contact email copied: $supportEmail'),
         ),
       );
     }
@@ -328,9 +314,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => CupertinoAlertDialog(
-        title: const Text('Delete all data'),
+        title: const Text(settingsDataDelete),
         content: const Text(
-          'Are you sure you want to delete all projects and settings? This cannot be undone.',
+          'Delete all projects saved on this device? This cannot be undone.',
         ),
         actions: [
           TextButton(
@@ -354,78 +340,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ThemeToggle extends StatefulWidget {
-  final bool selected;
-  final ValueChanged<bool> onChanged;
-
-  const _ThemeToggle({
-    required this.selected,
-    required this.onChanged,
-  });
-
-  @override
-  State<_ThemeToggle> createState() => _ThemeToggleState();
-}
-
-class _ThemeToggleState extends State<_ThemeToggle> {
-  late bool _value;
-
-  @override
-  void initState() {
-    super.initState();
-    _value = widget.selected;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = SubmitraTheme.of(context).colors;
-    return Switch(
-      activeThumbColor: colors.signal,
-      activeTrackColor: colors.signal.withValues(alpha: 0.16),
-      inactiveTrackColor: colors.hairline,
-      inactiveThumbColor: colors.paperMuted,
-      value: _value,
-      onChanged: (bool newValue) {
-        setState(() {
-          _value = newValue;
-          widget.onChanged(newValue);
-        });
-      },
-    );
-  }
-}
-
-class _ThemeOption extends StatelessWidget {
-  final String label;
-  final bool value;
-  final VoidCallback onTap;
-
-  const _ThemeOption({
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = SubmitraTheme.of(context).colors;
-    return ListTile(
-      title: Text(
-        label,
-        style: TextStyle(
-          fontFamily: 'Manrope',
-          color: value ? colors.textPrimary : colors.textTertiary,
-        ),
-      ),
-      trailing: Icon(
-        Icons.check_rounded,
-        color: value ? colors.signal : colors.textTertiary,
-      ),
-      onTap: onTap,
     );
   }
 }

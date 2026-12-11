@@ -91,27 +91,28 @@ class _AppPrivacyTab extends StatefulWidget {
 class _AppPrivacyTabState extends State<_AppPrivacyTab> {
   @override
   Widget build(BuildContext context) {
+    final colors = SubmitraTheme.of(context).colors;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
+        children: [
           Text(
             'App Privacy',
             style: TextStyle(
               fontFamily: 'Manrope',
               fontSize: 20,
               fontWeight: FontWeight.w600,
-              color: Color(0xFFE8EDF2),
+              color: colors.textPrimary,
             ),
           ),
-          SizedBox(height: 24),
+          const SizedBox(height: 24),
           Text(
             'App Store privacy details generated successfully.',
             style: TextStyle(
               fontFamily: 'Manrope',
               fontSize: 14,
-              color: Color(0xFF9AA6B2),
+              color: colors.textSecondary,
             ),
           ),
         ],
@@ -131,27 +132,28 @@ class _DataSafetyTab extends StatefulWidget {
 class _DataSafetyTabState extends State<_DataSafetyTab> {
   @override
   Widget build(BuildContext context) {
+    final colors = SubmitraTheme.of(context).colors;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
+        children: [
           Text(
             'Data Safety',
             style: TextStyle(
               fontFamily: 'Manrope',
               fontSize: 20,
               fontWeight: FontWeight.w600,
-              color: Color(0xFFE8EDF2),
+              color: colors.textPrimary,
             ),
           ),
-          SizedBox(height: 24),
+          const SizedBox(height: 24),
           Text(
             'Google Play Data Safety report generated successfully.',
             style: TextStyle(
               fontFamily: 'Manrope',
               fontSize: 14,
-              color: Color(0xFF9AA6B2),
+              color: colors.textSecondary,
             ),
           ),
         ],
@@ -171,27 +173,28 @@ class _ManifestTab extends StatefulWidget {
 class _ManifestTabState extends State<_ManifestTab> {
   @override
   Widget build(BuildContext context) {
+    final colors = SubmitraTheme.of(context).colors;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
+        children: [
           Text(
             'Manifest',
             style: TextStyle(
               fontFamily: 'Manrope',
               fontSize: 20,
               fontWeight: FontWeight.w600,
-              color: Color(0xFFE8EDF2),
+              color: colors.textPrimary,
             ),
           ),
-          SizedBox(height: 24),
+          const SizedBox(height: 24),
           Text(
             'PrivacyInfo.xcprivacy and required reasons generated successfully.',
             style: TextStyle(
               fontFamily: 'Manrope',
               fontSize: 14,
-              color: Color(0xFF9AA6B2),
+              color: colors.textSecondary,
             ),
           ),
         ],
@@ -211,27 +214,28 @@ class _PolicyTab extends StatefulWidget {
 class _PolicyTabState extends State<_PolicyTab> {
   @override
   Widget build(BuildContext context) {
+    final colors = SubmitraTheme.of(context).colors;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
+        children: [
           Text(
             'Policy',
             style: TextStyle(
               fontFamily: 'Manrope',
               fontSize: 20,
               fontWeight: FontWeight.w600,
-              color: Color(0xFFE8EDF2),
+              color: colors.textPrimary,
             ),
           ),
-          SizedBox(height: 24),
+          const SizedBox(height: 24),
           Text(
             'In-app privacy policy text generated successfully.',
             style: TextStyle(
               fontFamily: 'Manrope',
               fontSize: 14,
-              color: Color(0xFF9AA6B2),
+              color: colors.textSecondary,
             ),
           ),
         ],
