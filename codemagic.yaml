@@ -2,17 +2,38 @@ workflows:
   ios-workflow:
     name: iOS Workflow
     max_build_duration: 120
-    instance_type: mac_mini_m1
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Codemagic        # 👈 (1)
     environment:
       flutter: stable
       xcode: latest
       cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.Submitra.storeReadinessKit   # 👈 (2)
+      vars:
+        APP_STORE_APPLE_ID: 6845658434         # 👈 (3)
     scripts:
       - name: Install dependencies
         script: |
           flutter pub get
+      - name: iPhone only (no iPad)
+        script: |
+          sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' ios/Runner.xcodeproj/project.pbxproj
+          grep -q 'TARGETED_DEVICE_FAMILY = "1,2"' ios/Runner.xcodeproj/project.pbxproj && exit 1 || echo "iPhone only ✔"
+      - name: Set up code signing
+        script: |
+          xcode-project use-profiles
       - name: Build ipa
         script: |
-          flutter build ipa --release
+          BUILD_NUMBER=$(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID") + 1))
+          flutter build ipa --release \
+            --build-number=$BUILD_NUMBER \
+            --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
