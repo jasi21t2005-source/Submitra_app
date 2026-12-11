@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../router.dart';
 import '../theme/submitra_theme.dart';
 
 /// AppScaffold - ink background, safe areas respected, custom large serif title that collapses
@@ -79,7 +80,7 @@ class AppScaffold extends StatelessWidget {
                 size: 20,
                 color: colors.textPrimary,
               ),
-              onPressed: () => Navigator.of(context).maybePop(),
+              onPressed: () => safePop(context),
             )
           : null,
       actions: [],

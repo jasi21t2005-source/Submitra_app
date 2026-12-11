@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'core/router.dart';
 import 'core/strings.dart';
 import 'core/theme/submitra_theme.dart';
 
@@ -31,7 +32,7 @@ class _InAppPrivacyPolicyScreenState extends State<InAppPrivacyPolicyScreen> {
       title: const Text('Privacy Policy'),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-        onPressed: () => Navigator.pop(context),
+        onPressed: () => safePop(context),
       ),
     );
   }

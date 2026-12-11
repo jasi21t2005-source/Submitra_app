@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
+import '../../core/router.dart';
 import '../../core/widgets/perforation_divider.dart';
 import '../../core/theme/submitra_theme.dart';
 import '../../data/models/checklist_item.dart';
+import '../../data/models/project.dart';
+import '../../data/repositories/project_repository.dart';
 
 /// Checklist screen - store-specific checklist per store target.
 class ChecklistScreen extends StatefulWidget {
-  const ChecklistScreen({super.key});
+  const ChecklistScreen({super.key, this.project});
+
+  final Project? project;
 
   @override
   State<ChecklistScreen> createState() => _ChecklistScreenState();
@@ -15,13 +19,22 @@ class ChecklistScreen extends StatefulWidget {
 
 class _ChecklistScreenState extends State<ChecklistScreen>
     with SingleTickerProviderStateMixin {
-  int _currentStore = 0; // 0 = App Store, 1 = Google Play
   late final TabController _tabController;
+  late Map<String, bool> _checklist;
+  bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(vsync: this, length: 2);
+    final stores = widget.project?.stores;
+    _tabController = TabController(
+      vsync: this,
+      length: 2,
+      initialIndex: stores?.length == 1 && stores?.first == StoreTarget.googlePlay
+          ? 1
+          : 0,
+    );
+    _checklist = Map.of(widget.project?.checklist ?? const {});
   }
 
   @override
@@ -50,7 +63,7 @@ class _ChecklistScreenState extends State<ChecklistScreen>
       title: const Text('Checklist'),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-        onPressed: () => context.pop(),
+        onPressed: () => safePop(context),
       ),
     );
   }
@@ -58,12 +71,13 @@ class _ChecklistScreenState extends State<ChecklistScreen>
   Widget _buildBody(BuildContext context, SubmitraColors colors, bool isDark) {
     return Column(
       children: [
-        _StoreSwitcher(
-          currentStore: _currentStore,
-          onStoreChanged: (value) {
-            setState(() => _currentStore = value);
-          },
-          colors: colors,
+        ListenableBuilder(
+          listenable: _tabController,
+          builder: (context, child) => _buildStoreSwitcher(
+            currentStore: _tabController.index,
+            onStoreChanged: _tabController.animateTo,
+            colors: colors,
+          ),
         ),
         const Divider(height: 1),
         TabBar(
@@ -85,12 +99,14 @@ class _ChecklistScreenState extends State<ChecklistScreen>
             children: [
               _ChecklistSection(
                 items: _sampleIosItems,
-                store: 'App Store',
+                checklist: _checklist,
+                onToggle: _setDone,
                 colors: colors,
               ),
               _ChecklistSection(
                 items: _sampleAndroidItems,
-                store: 'Google Play',
+                checklist: _checklist,
+                onToggle: _setDone,
                 colors: colors,
               ),
             ],
@@ -98,6 +114,32 @@ class _ChecklistScreenState extends State<ChecklistScreen>
         ),
       ],
     );
+  }
+
+  Future<void> _setDone(String itemId, bool done) async {
+    if (_isSaving) return;
+    _isSaving = true;
+    final updated = {..._checklist, itemId: done};
+    HapticFeedback.selectionClick();
+    try {
+      final id = widget.project?.id;
+      if (id != null) {
+        await ProjectRepository.instance.update(
+          id,
+          (project) => project.copyWith(
+            checklist: {...project.checklist, itemId: done},
+          ),
+        );
+      }
+      if (mounted) setState(() => _checklist = updated);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save the checklist change.')),
+      );
+    } finally {
+      _isSaving = false;
+    }
   }
 
   static final List<ChecklistItem> _sampleIosItems = [
@@ -132,7 +174,7 @@ class _ChecklistScreenState extends State<ChecklistScreen>
     ),
   ];
 
-  Widget _StoreSwitcher({
+  Widget _buildStoreSwitcher({
     required int currentStore,
     required ValueChanged<int> onStoreChanged,
     required SubmitraColors colors,
@@ -196,29 +238,23 @@ class _StoreChip extends StatelessWidget {
 }
 
 /// Checklist section with items.
-class _ChecklistSection extends StatefulWidget {
+class _ChecklistSection extends StatelessWidget {
   final List<ChecklistItem> items;
-  final String store;
+  final Map<String, bool> checklist;
+  final void Function(String, bool) onToggle;
   final SubmitraColors colors;
 
   const _ChecklistSection({
     required this.items,
-    required this.store,
+    required this.checklist,
+    required this.onToggle,
     required this.colors,
   });
 
   @override
-  State<_ChecklistSection> createState() => _ChecklistSectionState();
-}
-
-class _ChecklistSectionState extends State<_ChecklistSection> {
-  final Set<String> _doneItems = {};
-
-  @override
   Widget build(BuildContext context) {
-    final colors = widget.colors;
-    final applicableCount = widget.items.length;
-    final doneCount = _doneItems.length;
+    final applicableCount = items.length;
+    final doneCount = items.where((item) => checklist[item.id] == true).length;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -256,7 +292,7 @@ class _ChecklistSectionState extends State<_ChecklistSection> {
 
   List<Widget> _buildSections(BuildContext context, SubmitraColors colors) {
     final sections = <String, List<ChecklistItem>>{};
-    for (final item in widget.items) {
+    for (final item in items) {
       final section = item.section ?? 'General';
       if (sections[section] == null) {
         sections[section] = [];
@@ -270,17 +306,8 @@ class _ChecklistSectionState extends State<_ChecklistSection> {
       for (final item in sectionItems) {
         widgets.add(_ChecklistItem(
           item: item,
-          isDone: _doneItems.contains(item.id),
-          onToggle: (done) {
-            setState(() {
-              if (done) {
-                _doneItems.add(item.id);
-              } else {
-                _doneItems.remove(item.id);
-              }
-              HapticFeedback.selectionClick();
-            });
-          },
+          isDone: checklist[item.id] == true,
+          onToggle: (done) => onToggle(item.id, done),
           colors: colors,
         ));
       }

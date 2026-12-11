@@ -71,13 +71,6 @@ class _TicketCardState extends State<TicketCard>
       stampState = 'DRAFT';
     }
 
-    if (_pressed) {
-      _scaleController.forward();
-    } else {
-      _scaleController.stop();
-      _scaleController.reset();
-    }
-
     return GestureDetector(
       onTapDown: (_) {
         setState(() => _pressed = true);
@@ -107,44 +100,49 @@ class _TicketCardState extends State<TicketCard>
         child: Card(
           elevation: isDark ? 0 : 2,
           color: colors.paper,
+          clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
             side: BorderSide(color: colors.hairline, width: 1),
           ),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                top: _getNotchPosition(height) - 0.75,
-                left: 6,
-                right: 6,
-                child: CustomPaint(
-                  size: Size(width - 12, 3),
-                  painter: _PerforationPainter(color: colors.paperMuted),
+          child: SizedBox(
+            height: height,
+            width: double.infinity,
+            child: Stack(
+              children: [
+                Positioned(
+                  top: 0,
+                  left: 12.0,
+                  right: 12.0,
+                  height: _getNotchPosition(height),
+                  child: _TicketContent(
+                    projectName: widget.projectName,
+                    readinessScore: widget.readinessScore,
+                    colorTag: widget.colorTag,
+                    stampState: stampState,
+                  ),
                 ),
-              ),
-              Positioned(
-                top: 0,
-                left: 12.0,
-                right: 12.0,
-                bottom: _getNotchPosition(height),
-                child: _TicketContent(
-                  projectName: widget.projectName,
-                  readinessScore: widget.readinessScore,
-                  colorTag: widget.colorTag,
-                  stampState: stampState,
+                Positioned(
+                  top: _getNotchPosition(height) - 1.5,
+                  left: 6,
+                  right: 6,
+                  child: CustomPaint(
+                    size: Size(width - 12, 3),
+                    painter: _PerforationPainter(color: colors.paperMuted),
+                  ),
                 ),
-              ),
-              Positioned(
-                bottom: 0,
-                left: 12.0,
-                right: 12.0,
-                child: _TicketStub(
-                  readinessScore: widget.readinessScore,
-                  colorTag: widget.colorTag,
+                Positioned(
+                  top: _getNotchPosition(height) + 2,
+                  bottom: 0,
+                  left: 12.0,
+                  right: 12.0,
+                  child: _TicketStub(
+                    readinessScore: widget.readinessScore,
+                    colorTag: widget.colorTag,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

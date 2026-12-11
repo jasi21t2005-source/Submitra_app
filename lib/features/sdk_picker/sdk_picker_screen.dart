@@ -1,14 +1,17 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
+import '../../core/router.dart';
 import '../../core/widgets/primary_button.dart';
-import '../../core/haptics.dart';
 import '../../core/theme/submitra_theme.dart';
+import '../../data/models/project.dart';
+import '../../data/repositories/project_repository.dart';
 
 /// SDK Picker - search and select SDKs for the project.
 class SdkPickerScreen extends StatefulWidget {
-  const SdkPickerScreen({super.key});
+  const SdkPickerScreen({super.key, this.project});
+
+  final Project? project;
 
   @override
   State<SdkPickerScreen> createState() => _SdkPickerScreenState();
@@ -22,6 +25,7 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
   final Set<String> _selectedSdkIds = {};
   late final FocusNode _focusNode;
   bool _isLoading = true;
+  bool _isSaving = false;
 
   final List<Map<String, dynamic>> _allSdkEntries = [
     {'id': 'firebase_analytics', 'name': 'Firebase Analytics', 'vendor': 'Google', 'category': 'analytics'},
@@ -60,6 +64,7 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
     super.initState();
     _searchController = TextEditingController();
     _focusNode = FocusNode();
+    _selectedSdkIds.addAll(widget.project?.sdkIds ?? const {});
     _loadCatalog();
   }
 
@@ -72,6 +77,7 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
 
   Future<void> _loadCatalog() async {
     await Future.delayed(const Duration(milliseconds: 500));
+    if (!mounted) return;
     setState(() => _isLoading = false);
   }
 
@@ -109,7 +115,7 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
       title: const Text('SDK Picker'),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-        onPressed: () => context.pop(),
+        onPressed: () => safePop(context),
       ),
       actions: [
         TextButton(
@@ -270,10 +276,26 @@ class _SdkPickerScreenState extends State<SdkPickerScreen>
     );
   }
 
-  void _onDonePressed() {
+  Future<void> _onDonePressed() async {
+    if (_isSaving) return;
+    _isSaving = true;
     HapticFeedback.mediumImpact();
-    if (context.mounted) {
-      context.pop();
+    try {
+      final id = widget.project?.id;
+      if (id != null) {
+        await ProjectRepository.instance.update(
+          id,
+          (project) => project.copyWith(sdkIds: Set.of(_selectedSdkIds)),
+        );
+      }
+      if (mounted) safePop(context);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save the SDK selection.')),
+      );
+    } finally {
+      _isSaving = false;
     }
   }
 }
@@ -293,6 +315,10 @@ class _SdkRowItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return InkWell(onTap: () => onToggle(!isSelected), child: _buildRow());
+  }
+
+  Widget _buildRow() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -342,24 +368,25 @@ class _SdkRowItem extends StatelessWidget {
               ],
             ),
           ),
-          GestureDetector(
-            onTap: () => onToggle(!isSelected),
-            child: Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                color: isSelected ? colors.signal.withValues(alpha: 0.16) : Colors.transparent,
-                border: Border.all(color: isSelected ? colors.signal : colors.hairline),
-                borderRadius: BorderRadius.circular(6),
+          Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? colors.signal.withValues(alpha: 0.16)
+                  : Colors.transparent,
+              border: Border.all(
+                color: isSelected ? colors.signal : colors.hairline,
               ),
-              child: isSelected
-                  ? Icon(
-                      Icons.check_rounded,
-                      color: colors.onSignal,
-                      size: 14,
-                    )
-                  : const SizedBox.shrink(),
+              borderRadius: BorderRadius.circular(6),
             ),
+            child: isSelected
+                ? Icon(
+                    Icons.check_rounded,
+                    color: colors.onSignal,
+                    size: 14,
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
       ),

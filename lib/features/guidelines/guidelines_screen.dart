@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import '../../core/strings.dart';
+import '../../core/router.dart';
 import '../../core/theme/submitra_theme.dart';
 import '../../engine/guideline.dart';
-import '../../core/haptics.dart';
 
 /// Guideline Library screen - browse all guidelines.
 class GuidelinesScreen extends StatefulWidget {
@@ -377,7 +374,7 @@ class _GuidelinesScreenState extends State<GuidelinesScreen>
       title: const Text('Guideline Library'),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-        onPressed: () => context.pop(),
+        onPressed: () => safePop(context),
       ),
     );
   }

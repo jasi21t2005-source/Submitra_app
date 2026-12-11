@@ -1,12 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../data/models/project.dart';
-import '../../core/widgets/ticket_card.dart';
-import '../../core/widgets/primary_button.dart';
 import '../../core/theme/submitra_theme.dart';
+import '../../core/widgets/primary_button.dart';
+import '../../core/widgets/ticket_card.dart';
+import '../../data/models/project.dart';
+import '../../data/repositories/project_repository.dart';
 
 /// Home screen — "Departures".
 class HomeScreen extends StatefulWidget {
@@ -16,17 +17,15 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
-  final int _projectCount = 0;
-  final int _clearedCount = 0;
+class _HomeScreenState extends State<HomeScreen> {
   late final ScrollController _scrollController;
-  bool _hasAppeared = false;
+  List<Project> _projects = [];
 
   @override
   void initState() {
     super.initState();
     _scrollController = ScrollController();
+    _loadProjects();
   }
 
   @override
@@ -35,20 +34,20 @@ class _HomeScreenState extends State<HomeScreen>
     super.dispose();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_hasAppeared) {
-      _hasAppeared = true;
+  void _loadProjects() {
+    final loaded = ProjectRepository.instance.getAll();
+    if (mounted) {
+      setState(() => _projects = loaded);
+    } else {
+      _projects = loaded;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final projects = _buildSampleProjects(context);
+    final clearedCount =
+        _projects.where((p) => p.readinessScore >= 85).length;
 
     return Scaffold(
       backgroundColor: colors.ink,
@@ -57,13 +56,17 @@ class _HomeScreenState extends State<HomeScreen>
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverAppBar(
-            expandedHeight: 140,
+            expandedHeight: 120,
             floating: false,
             pinned: true,
             automaticallyImplyLeading: false,
             backgroundColor: colors.ink,
             elevation: 0,
-            title: _buildLargeTitle(context, colors, isDark),
+            title: _buildLargeTitle(
+              colors,
+              _projects.length,
+              clearedCount,
+            ),
             actions: [
               IconButton(
                 icon: Icon(
@@ -71,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen>
                   size: 22,
                   color: colors.textSecondary,
                 ),
-                onPressed: () => context.go('/decoder'),
+                onPressed: () => context.push('/decoder'),
               ),
               IconButton(
                 icon: Icon(
@@ -79,33 +82,46 @@ class _HomeScreenState extends State<HomeScreen>
                   size: 22,
                   color: colors.textSecondary,
                 ),
-                onPressed: () => context.go('/settings'),
+                onPressed: () async {
+                  await context.push('/settings');
+                  _loadProjects();
+                },
               ),
             ],
           ),
-          SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final project = projects[index];
-                return TicketCard(
-                  projectName: project.name,
-                  readinessScore: project.readinessScore,
-                  colorTag: project.getColorTag(context),
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    context.go('/project-dashboard',
-                        extra: {'project': project});
+          if (_projects.isNotEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final project = _projects[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: TicketCard(
+                        projectName: project.name,
+                        readinessScore: project.readinessScore,
+                        colorTag: project.getColorTag(context),
+                        onTap: () async {
+                          HapticFeedback.selectionClick();
+                          await context.push(
+                            '/project-dashboard',
+                            extra: project,
+                          );
+                          _loadProjects();
+                        },
+                        onDelete: () => _showDeleteConfirm(context, project),
+                      ),
+                    );
                   },
-                  onDelete: () => _showDeleteConfirm(context, project),
-                );
-              },
-              childCount: projects.length,
-            ),
-          ),
-          if (projects.isEmpty)
+                  childCount: _projects.length,
+                ),
+              ),
+            )
+          else
             SliverFillRemaining(
               hasScrollBody: false,
-              child: _EmptyState(),
+              child: _EmptyState(onCreatePressed: _onNewProject),
             ),
         ],
       ),
@@ -117,7 +133,11 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _buildLargeTitle(BuildContext context, SubmitraColors colors, bool isDark) {
+  Widget _buildLargeTitle(
+    SubmitraColors colors,
+    int projectCount,
+    int clearedCount,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -135,7 +155,7 @@ class _HomeScreenState extends State<HomeScreen>
         ),
         const SizedBox(height: 2),
         Text(
-          '$_projectCount PROJECTS · $_clearedCount CLEARED',
+          '$projectCount PROJECTS · $clearedCount CLEARED',
           style: TextStyle(
             fontFamily: 'JetBrainsMono',
             fontSize: 12,
@@ -149,30 +169,28 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  List<Project> _buildSampleProjects(BuildContext context) {
-    return [];
-  }
-
   void _showDeleteConfirm(BuildContext context, Project project) {
     HapticFeedback.mediumImpact();
     showDialog(
       context: context,
-      builder: (context) => CupertinoAlertDialog(
+      builder: (dialogContext) => CupertinoAlertDialog(
         title: const Text('Delete project'),
         content: Text('Delete "${project.name}"?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () {
-              Navigator.pop(context);
+            onPressed: () async {
+              Navigator.of(dialogContext).pop();
+              await ProjectRepository.instance.delete(project.id);
               HapticFeedback.lightImpact();
+              _loadProjects();
             },
-            child: const Text(
+            child: Text(
               'Delete',
-              style: TextStyle(color: Color(0xFF5D5D5D)),
+              style: TextStyle(color: SubmitraTheme.of(context).colors.rejected),
             ),
           ),
         ],
@@ -180,13 +198,18 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  void _onNewProject() {
+  Future<void> _onNewProject() async {
     HapticFeedback.mediumImpact();
-    context.go('/project-editor');
+    await context.push('/project-editor');
+    _loadProjects();
   }
 }
 
 class _EmptyState extends StatelessWidget {
+  final VoidCallback onCreatePressed;
+
+  const _EmptyState({required this.onCreatePressed});
+
   @override
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
@@ -222,7 +245,7 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 32),
             PrimaryButton(
               secondary: true,
-              onPressed: () => context.go('/project-editor'),
+              onPressed: onCreatePressed,
               text: 'New project',
             ),
           ],

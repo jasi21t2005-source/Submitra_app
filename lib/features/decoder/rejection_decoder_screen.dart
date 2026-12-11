@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../core/haptics.dart';
-import 'package:go_router/go_router.dart';
+import '../../core/router.dart';
 import '../../core/widgets/code_block.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/theme/submitra_theme.dart';
@@ -57,7 +56,7 @@ class _RejectionDecoderScreenState extends State<RejectionDecoderScreen>
       title: const Text('Rejection Decoder'),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-        onPressed: () => context.pop(),
+        onPressed: () => safePop(context),
       ),
     );
   }

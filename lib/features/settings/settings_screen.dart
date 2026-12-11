@@ -1,10 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/router.dart';
 import '../../core/strings.dart';
 import '../../core/theme/submitra_theme.dart';
+import '../../data/repositories/project_repository.dart';
 
 /// Settings screen - grouped preferences and actions.
 class SettingsScreen extends StatefulWidget {
@@ -15,15 +18,16 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  final GlobalKey _exportTileKey = GlobalKey();
+  bool _isExporting = false;
   bool _isDark = false;
   bool _isLight = false;
-  bool _hapticsEnabled = true;
 
   @override
   void initState() {
     super.initState();
-    final brightness = WidgetsBinding.instance.platformDispatcher
-        .platformBrightness;
+    final brightness =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness;
     _isDark = brightness == Brightness.dark;
     _isLight = brightness == Brightness.light;
   }
@@ -35,20 +39,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       backgroundColor: colors.ink,
-      appBar: _buildAppBar(context, colors, isDark),
+      appBar: _buildAppBar(context, colors),
       body: _buildBody(context, colors, isDark),
     );
   }
 
-  AppBar _buildAppBar(BuildContext context, SubmitraColors colors, bool isDark) {
+  AppBar _buildAppBar(BuildContext context, SubmitraColors colors) {
     return AppBar(
       backgroundColor: Colors.transparent,
       elevation: 0,
       automaticallyImplyLeading: false,
-      title: const Text('Settings'),
+      title: Text(
+        'Settings',
+        style: TextStyle(color: colors.textPrimary),
+      ),
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-        onPressed: () => context.pop(),
+        icon: Icon(
+          Icons.arrow_back_ios_new_rounded,
+          size: 20,
+          color: colors.textPrimary,
+        ),
+        onPressed: () => safePop(context),
       ),
     );
   }
@@ -57,7 +68,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        _buildAppearanceSection(context, colors, isDark),
+        _buildAppearanceSection(context, colors),
         const Divider(height: 32),
         _buildDataSection(context, colors),
         const Divider(height: 32),
@@ -67,7 +78,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildAppearanceSection(
-      BuildContext context, SubmitraColors colors, bool isDark) {
+    BuildContext context,
+    SubmitraColors colors,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -94,10 +107,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 4),
         _ThemeOption(
           label: 'System',
-          value: WidgetsBinding.instance.platformDispatcher
-              .platformBrightness == Brightness.dark,
-          activeColor: colors.signal,
-          inactiveColor: colors.textTertiary,
+          value: WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+              Brightness.dark,
           onTap: () {
             HapticFeedback.lightImpact();
           },
@@ -105,8 +116,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _ThemeOption(
           label: 'Dark',
           value: _isDark,
-          activeColor: colors.signal,
-          inactiveColor: colors.textTertiary,
           onTap: () {
             setState(() {
               _isDark = true;
@@ -118,8 +127,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _ThemeOption(
           label: 'Light',
           value: _isLight,
-          activeColor: colors.signal,
-          inactiveColor: colors.textTertiary,
           onTap: () {
             setState(() {
               _isDark = false;
@@ -132,8 +139,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildDataSection(
-      BuildContext context, SubmitraColors colors) {
+  Widget _buildDataSection(BuildContext context, SubmitraColors colors) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -147,23 +153,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        _SettingRow(
-          leading: Icons.download_rounded,
-          title: 'Export all projects',
-          subtitle: 'JSON via share sheet',
-          onTap: () {
-            HapticFeedback.lightImpact();
-          },
+        Container(
+          key: _exportTileKey,
+          child: _SettingRow(
+            leading: Icons.download_rounded,
+            title: 'Export all projects',
+            subtitle: 'JSON via share sheet',
+            onTap: _onExportProjects,
+          ),
         ),
         const SizedBox(height: 8),
         _SettingRow(
           leading: Icons.upload_rounded,
           title: 'Import projects',
           subtitle: 'Paste exported JSON to merge',
-          onTap: () {
-            HapticFeedback.lightImpact();
-            context.go('/settings/import');
-          },
+          onTap: _onImportProjects,
         ),
         const SizedBox(height: 8),
         _SettingRow(
@@ -176,8 +180,62 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildAboutSection(
-      BuildContext context, SubmitraColors colors) {
+  Future<void> _onExportProjects() async {
+    if (_isExporting) return;
+    _isExporting = true;
+    HapticFeedback.lightImpact();
+    try {
+      final projects = ProjectRepository.instance.getAll();
+      if (projects.isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No projects to export yet.')),
+        );
+        return;
+      }
+
+      final jsonText = ProjectRepository.instance.exportAllJson();
+      Rect? shareOrigin;
+      final renderBox = _exportTileKey.currentContext?.findRenderObject();
+      if (renderBox is RenderBox && renderBox.attached && renderBox.hasSize) {
+        final offset = renderBox.localToGlobal(Offset.zero);
+        final origin = offset & renderBox.size;
+        if (origin.isFinite && !origin.isEmpty) shareOrigin = origin;
+      }
+
+      try {
+        final result = await Share.share(
+          jsonText,
+          subject: 'Submitra Projects Export',
+          sharePositionOrigin: shareOrigin,
+        );
+        if (result.status != ShareResultStatus.unavailable) return;
+      } catch (_) {
+        // Sharing can fail when the platform has no available share target.
+      }
+      if (!mounted) return;
+      await Clipboard.setData(ClipboardData(text: jsonText));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Exported JSON copied to clipboard.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(toastExportFailed)),
+      );
+    } finally {
+      _isExporting = false;
+    }
+  }
+
+  Future<void> _onImportProjects() async {
+    HapticFeedback.lightImpact();
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    await context.push<void>('/settings/import');
+  }
+
+  Widget _buildAboutSection(BuildContext context, SubmitraColors colors) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -196,8 +254,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: 'Privacy Policy',
           subtitle: 'Submitra\'s privacy policy',
           onTap: () {
-            context.go('/privacy-policy');
             HapticFeedback.lightImpact();
+            context.push('/privacy-policy');
           },
         ),
         const SizedBox(height: 8),
@@ -206,8 +264,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: 'Disclaimer',
           subtitle: 'Terms and limitations',
           onTap: () {
-            context.go('/disclaimer');
             HapticFeedback.lightImpact();
+            context.push('/disclaimer');
           },
         ),
         const SizedBox(height: 8),
@@ -215,17 +273,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           leading: Icons.contact_phone_rounded,
           title: 'Contact',
           subtitle: 'Contact us',
-          onTap: () {
-            final url = 'mailto:${contactEmailPlaceholder}';
-            launchUrl(Uri.parse(url));
-            HapticFeedback.lightImpact();
-          },
+          onTap: _onContactTap,
         ),
         const SizedBox(height: 8),
         ListTile(
-          title: const Text('Version'),
+          title: Text(
+            'Version',
+            style: TextStyle(color: colors.textPrimary),
+          ),
           trailing: Text(
-            '1.0.0',
+            appVersion,
             style: TextStyle(
               color: colors.textTertiary,
             ),
@@ -236,23 +293,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _onContactTap() async {
+    HapticFeedback.lightImpact();
+    final uri = Uri.parse('mailto:$contactEmailPlaceholder');
+    try {
+      final launched = await launchUrl(uri);
+      if (!launched && mounted) {
+        await Clipboard.setData(
+          const ClipboardData(text: contactEmailPlaceholder),
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Contact email copied: $contactEmailPlaceholder'),
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      await Clipboard.setData(
+        const ClipboardData(text: contactEmailPlaceholder),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Contact email copied: $contactEmailPlaceholder'),
+        ),
+      );
+    }
+  }
+
   void _showDeleteConfirm(BuildContext context, SubmitraColors colors) {
     HapticFeedback.mediumImpact();
     showDialog(
       context: context,
-      builder: (context) => CupertinoAlertDialog(
+      builder: (dialogContext) => CupertinoAlertDialog(
         title: const Text('Delete all data'),
         content: const Text(
-            'Are you sure you want to delete all projects and settings? This cannot be undone.'),
+          'Are you sure you want to delete all projects and settings? This cannot be undone.',
+        ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () {
-              Navigator.pop(context);
+            onPressed: () async {
+              Navigator.of(dialogContext).pop();
+              await ProjectRepository.instance.clearAll();
               HapticFeedback.lightImpact();
+              if (!mounted) return;
+              ScaffoldMessenger.of(this.context).showSnackBar(
+                const SnackBar(content: Text('All projects deleted.')),
+              );
             },
             child: Text(
               'Delete',
@@ -291,7 +384,7 @@ class _ThemeToggleState extends State<_ThemeToggle> {
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
     return Switch(
-      activeColor: colors.signal,
+      activeThumbColor: colors.signal,
       activeTrackColor: colors.signal.withValues(alpha: 0.16),
       inactiveTrackColor: colors.hairline,
       inactiveThumbColor: colors.paperMuted,
@@ -309,15 +402,11 @@ class _ThemeToggleState extends State<_ThemeToggle> {
 class _ThemeOption extends StatelessWidget {
   final String label;
   final bool value;
-  final Color activeColor;
-  final Color inactiveColor;
   final VoidCallback onTap;
 
   const _ThemeOption({
     required this.label,
     required this.value,
-    required this.activeColor,
-    required this.inactiveColor,
     required this.onTap,
   });
 

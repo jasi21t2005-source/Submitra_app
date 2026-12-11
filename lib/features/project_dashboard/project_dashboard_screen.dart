@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/widgets/readiness_gauge.dart';
+import '../../core/router.dart';
 import '../../core/theme/submitra_theme.dart';
+import '../../core/widgets/readiness_gauge.dart';
 import '../../data/models/project.dart';
+import '../../data/repositories/project_repository.dart';
 import '../../engine/readiness_score.dart';
 
 /// Project Dashboard - central hub for a project.
 class ProjectDashboardScreen extends StatefulWidget {
-  final Project? project; // passed from route extra
+  final Project? project;
 
   const ProjectDashboardScreen({
     super.key,
@@ -19,16 +21,15 @@ class ProjectDashboardScreen extends StatefulWidget {
   State<ProjectDashboardScreen> createState() => _ProjectDashboardScreenState();
 }
 
-class _ProjectDashboardScreenState extends State<ProjectDashboardScreen>
-    with SingleTickerProviderStateMixin {
+class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
   late final ScrollController _scrollController;
-  bool _hasAppeared = false;
-  bool _showClearedStamp = false;
+  Project? _project;
 
   @override
   void initState() {
     super.initState();
     _scrollController = ScrollController();
+    _project = widget.project;
   }
 
   @override
@@ -37,110 +38,86 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen>
     super.dispose();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_hasAppeared) {
-      _hasAppeared = true;
-      // Check if readiness score just crossed 85 for the first time
-      // final score = widget.project?.readinessScore ?? 0;
-      // if (score >= 85 && !_showClearedStamp) {
-      //   _showClearedStamp = true;
-      //   HapticSuccess();
-      // }
+  void _refreshProject() {
+    final currentId = _project?.id;
+    if (currentId == null) return;
+    final fresh = ProjectRepository.instance.getById(currentId);
+    if (fresh != null && mounted) {
+      setState(() => _project = fresh);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final project = widget.project;
+    final project = _project;
     final colors = SubmitraTheme.of(context).colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Calculate readiness score
     final score = project?.readinessScore ?? 0;
     final band = ReadinessScore.getBand(score);
 
-    // Determine if we should show the CLEARED stamp (first time crossing 85)
-    // This would use state management; for now, simple check
-    final shouldShowStamp = score >= 85;
-
     return Scaffold(
+      backgroundColor: colors.ink,
       body: CustomScrollView(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          // App bar
           SliverAppBar(
-            expandedHeight: 120,
+            expandedHeight: 100,
             floating: false,
             pinned: true,
-            backgroundColor: Colors.transparent,
+            automaticallyImplyLeading: false,
+            backgroundColor: colors.ink,
             elevation: 0,
-            title: _buildAppBar(context, colors, isDark, project, score, band),
-          ),
-
-          // Body content
-          SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                // We'll have a single child layout
-                return _buildBody(context, project, colors, isDark, score, band);
-              },
-              childCount: 1,
+            leading: IconButton(
+              icon: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 20,
+                color: colors.textPrimary,
+              ),
+              onPressed: () => safePop(context),
             ),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  project?.name ?? 'Project',
+                  style: TextStyle(
+                    fontFamily: 'InstrumentSerif',
+                    fontSize: 24,
+                    height: 26 / 24,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: -0.3,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                Text(
+                  band,
+                  style: TextStyle(
+                    fontFamily: 'JetBrainsMono',
+                    fontSize: 13,
+                    height: 19 / 13,
+                    fontWeight: FontWeight.w400,
+                    color: _bandColor(colors, band),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              IconButton(
+                icon: Icon(Icons.edit, color: colors.textPrimary),
+                onPressed: () async {
+                  await context.push('/project-editor', extra: _project);
+                  _refreshProject();
+                },
+              ),
+            ],
+          ),
+          SliverToBoxAdapter(
+            child: _buildBody(context, project, colors, score),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildAppBar(
-      BuildContext context,
-      SubmitraColors colors,
-      bool isDark,
-      Project? project,
-      int score,
-      String band,
-      ) {
-    return AppBar(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      toolbarHeight: 80,
-      automaticallyImplyLeading: false,
-      title: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            project?.name ?? 'Project',
-            style: TextStyle(
-              fontFamily: 'InstrumentSerif',
-              fontSize: 24,
-              height: 26 / 24,
-              fontWeight: FontWeight.w400,
-              letterSpacing: -0.3,
-              color: colors.textPrimary,
-            ),
-          ),
-          Text(
-            band,
-            style: TextStyle(
-              fontFamily: 'JetBrainsMono',
-              fontSize: 13,
-              height: 19 / 13,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 0,
-              color: _bandColor(colors, band),
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.edit),
-          onPressed: () => context.go('/project-editor'),
-        ),
-      ],
     );
   }
 
@@ -151,76 +128,88 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen>
   }
 
   Widget _buildBody(
-      BuildContext context,
-      Project? project,
-      SubmitraColors colors,
-      bool isDark,
-      int score,
-      String band,
-      ) {
-    // Determine the "next step" - the single most valuable incomplete task
-    String? nextStep;
+    BuildContext context,
+    Project? project,
+    SubmitraColors colors,
+    int score,
+  ) {
+    final String nextStep;
+    final String nextRoute;
     if (project?.sdkIds.isEmpty ?? true) {
       nextStep = 'Review SDK stack';
+      nextRoute = '/sdk-picker';
     } else if (project?.ownData.isEmpty ?? true) {
       nextStep = 'Configure your data';
+      nextRoute = '/your-data';
     } else if (project?.permissions.isEmpty ?? true) {
       nextStep = 'Add permissions';
-    } else if (project?.checklist.values.any((e) => e) ?? false) {
-      nextStep = 'View outputs';
-    } else {
+      nextRoute = '/permissions';
+    } else if (!(project?.checklist.values.any((e) => e) ?? false)) {
       nextStep = 'Complete checklist';
+      nextRoute = '/checklist';
+    } else {
+      nextStep = 'View outputs';
+      nextRoute = '/outputs';
     }
 
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Readiness gauge centered
           Center(
             child: ReadinessGauge(
               currentScore: score,
-              targetScore: score, // no animation on direct build
+              targetScore: score,
               animate: false,
             ),
           ),
           const SizedBox(height: 24),
-
-          // "Next step" card
           _NextStepCard(
-            title: nextStep ?? '—',
-            onTap: () => _onNextStepTap(context),
+            title: nextStep,
+            onTap: () async {
+              HapticFeedback.selectionClick();
+              await context.push(nextRoute, extra: project);
+              _refreshProject();
+            },
+          ),
+          const SizedBox(height: 20),
+          _ModuleGrid(
+            sdkCount: project?.sdkIds.length ?? 0,
+            ownDataCount: project?.ownData.length ?? 0,
+            permissionsCount: project?.permissions.length ?? 0,
+            checklistDoneCount:
+                project?.checklist.values.where((v) => v).length ?? 0,
+            onSdkTap: () async {
+              await context.push('/sdk-picker', extra: project);
+              _refreshProject();
+            },
+            onDataTap: () async {
+              await context.push('/your-data', extra: project);
+              _refreshProject();
+            },
+            onPermissionsTap: () async {
+              await context.push('/permissions', extra: project);
+              _refreshProject();
+            },
+            onChecklistTap: () async {
+              await context.push('/checklist', extra: project);
+              _refreshProject();
+            },
           ),
           const SizedBox(height: 24),
-
-          // Module grid (2x2)
-          _ModuleGrid(
-            onSdkTap: () => context.go('/sdk-picker'),
-            onDataTap: () => context.go('/your-data'),
-            onPermissionsTap: () => context.go('/permissions'),
-            onChecklistTap: () => context.go('/checklist'),
-          ),
-          const SizedBox(height: 32),
-
-          // Outputs tile (full-width, paper ticket style)
           _OutputsTile(
-            onTap: () => context.go('/outputs'),
+            onTap: () async {
+              await context.push('/outputs', extra: project);
+              _refreshProject();
+            },
           ),
         ],
       ),
     );
   }
-
-  void _onNextStepTap(BuildContext context) {
-    HapticFeedback.selectionClick();
-    // Navigate to the relevant screen
-    // In a real app, we'd determine the exact screen based on the project state
-    context.go('/sdk-picker'); // default
-  }
 }
 
-/// Card showing the single most valuable incomplete task.
 class _NextStepCard extends StatelessWidget {
   final String title;
   final VoidCallback onTap;
@@ -233,24 +222,25 @@ class _NextStepCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colors.hairline),
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          // Thin signal bar (3px)
-          Container(
-            width: 3,
-            color: colors.signal,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: GestureDetector(
-              onTap: onTap,
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: colors.hairline),
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 3,
+              height: 20,
+              color: colors.signal,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
               child: Text(
                 title,
                 style: TextStyle(
@@ -261,21 +251,33 @@ class _NextStepCard extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        ],
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: colors.textTertiary,
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// 2x2 module grid.
 class _ModuleGrid extends StatelessWidget {
+  final int sdkCount;
+  final int ownDataCount;
+  final int permissionsCount;
+  final int checklistDoneCount;
   final VoidCallback onSdkTap;
   final VoidCallback onDataTap;
   final VoidCallback onPermissionsTap;
   final VoidCallback onChecklistTap;
 
   const _ModuleGrid({
+    required this.sdkCount,
+    required this.ownDataCount,
+    required this.permissionsCount,
+    required this.checklistDoneCount,
     required this.onSdkTap,
     required this.onDataTap,
     required this.onPermissionsTap,
@@ -285,26 +287,54 @@ class _ModuleGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: _ModuleTile(
-            icon: Icons.code_rounded,
-            title: 'SDK stack',
-            subtitle: '5 SDKs',
-            onTap: onSdkTap,
-            colors: colors,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: _ModuleTile(
+                icon: Icons.code_rounded,
+                title: 'SDK stack',
+                subtitle: '$sdkCount SDKs',
+                onTap: onSdkTap,
+                colors: colors,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ModuleTile(
+                icon: Icons.person_add_rounded,
+                title: 'Your data',
+                subtitle: '$ownDataCount types',
+                onTap: onDataTap,
+                colors: colors,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _ModuleTile(
-            icon: Icons.person_add_rounded,
-            title: 'Your data',
-            subtitle: '3 types',
-            onTap: onDataTap,
-            colors: colors,
-          ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _ModuleTile(
+                icon: Icons.lock_outline_rounded,
+                title: 'Permissions',
+                subtitle: '$permissionsCount entries',
+                onTap: onPermissionsTap,
+                colors: colors,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ModuleTile(
+                icon: Icons.checklist_rounded,
+                title: 'Checklist',
+                subtitle: '$checklistDoneCount cleared',
+                onTap: onChecklistTap,
+                colors: colors,
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -328,52 +358,50 @@ class _ModuleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.hairline),
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                icon,
-                color: colors.signal,
-                size: 20,
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: colors.hairline),
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              icon,
+              color: colors.signal,
+              size: 20,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              style: TextStyle(
+                fontFamily: 'Manrope',
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: colors.textPrimary,
               ),
-              const Spacer(),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: 'Manrope',
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: colors.textPrimary,
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: TextStyle(
-              fontFamily: 'JetBrainsMono',
-              fontSize: 11,
-              color: colors.textTertiary,
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: 11,
+                color: colors.textTertiary,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Outputs tile (paper ticket style).
 class _OutputsTile extends StatelessWidget {
   final VoidCallback onTap;
 
@@ -384,7 +412,8 @@ class _OutputsTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
-    return GestureDetector(
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(

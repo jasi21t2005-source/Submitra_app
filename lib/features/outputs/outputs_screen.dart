@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import '../../core/router.dart';
 import '../../core/theme/submitra_theme.dart';
-import 'package:flutter/services.dart' show HapticFeedback;
 
 /// Outputs screen with tabs: App Privacy, Data Safety, Manifest, Policy.
 class OutputsScreen extends StatefulWidget {
@@ -47,7 +46,7 @@ class _OutputsScreenState extends State<OutputsScreen>
       bottom: _buildTabBar(context, colors, isDark),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-        onPressed: () => context.pop(),
+        onPressed: () => safePop(context),
       ),
     );
   }

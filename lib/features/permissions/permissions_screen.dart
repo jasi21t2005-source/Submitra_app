@@ -1,46 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/router.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/theme/submitra_theme.dart';
 import '../../engine/permission_quality.dart';
 import '../../data/models/permission_entry.dart';
+import '../../data/models/project.dart';
+import '../../data/repositories/project_repository.dart';
 
 /// Permissions screen - list and manage permission entries.
 class PermissionsScreen extends StatefulWidget {
-  const PermissionsScreen({super.key});
+  const PermissionsScreen({super.key, this.project});
+
+  final Project? project;
 
   @override
   State<PermissionsScreen> createState() => _PermissionsScreenState();
 }
 
-class _PermissionsScreenState extends State<PermissionsScreen>
-    with SingleTickerProviderStateMixin {
-  late final TextEditingController _featureController;
-  late final ScrollController _scrollController;
-  final List<PermissionEntry> _permissions = [];
-  bool _showNoPermissions = true;
+class _PermissionsScreenState extends State<PermissionsScreen> {
+  late List<PermissionEntry> _permissions;
+  bool _isUpdating = false;
 
   @override
   void initState() {
     super.initState();
-    _featureController = TextEditingController();
-    _scrollController = ScrollController();
-    _loadPermissions();
-  }
-
-  @override
-  void dispose() {
-    _featureController.dispose();
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadPermissions() async {
-    setState(() {
-      _showNoPermissions = true;
-      _permissions.clear();
-    });
+    _permissions = List.of(widget.project?.permissions ?? const []);
   }
 
   @override
@@ -64,13 +50,13 @@ class _PermissionsScreenState extends State<PermissionsScreen>
       title: const Text('Permissions'),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-        onPressed: () => context.pop(),
+        onPressed: () => safePop(context),
       ),
     );
   }
 
   Widget _buildBody(BuildContext context, SubmitraColors colors, bool isDark) {
-    if (_showNoPermissions) {
+    if (_permissions.isEmpty) {
       return _EmptyPermissionsState(
         onAddPressed: _onAddPressed,
         colors: colors,
@@ -80,6 +66,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     return _PermissionList(
       permissions: _permissions,
       onAddPressed: _onAddPressed,
+      onEdit: _onEditPressed,
       onRemove: _onRemove,
       colors: colors,
       isDark: isDark,
@@ -91,23 +78,58 @@ class _PermissionsScreenState extends State<PermissionsScreen>
       padding: const EdgeInsets.all(20),
       child: PrimaryButton(
         text: 'Done',
-        onPressed: () => context.pop(),
+        onPressed: () => safePop(context),
       ),
     );
   }
 
-  void _onAddPressed() {
+  Future<void> _onAddPressed() async {
+    if (_isUpdating) return;
     HapticFeedback.lightImpact();
-    context.go('/permission-editor');
+    final result = await context.push<PermissionEntry>('/permission-editor');
+    if (result != null && mounted) {
+      await _savePermissions([..._permissions, result]);
+    }
   }
 
-  void _onRemove(PermissionEntry permission) {
+  Future<void> _onEditPressed(int index) async {
+    if (_isUpdating) return;
+    HapticFeedback.lightImpact();
+    final result = await context.push<PermissionEntry>(
+      '/permission-editor',
+      extra: _permissions[index],
+    );
+    if (result != null && mounted) {
+      final updated = [..._permissions];
+      updated[index] = result;
+      await _savePermissions(updated);
+    }
+  }
+
+  Future<void> _onRemove(PermissionEntry permission) async {
     HapticFeedback.mediumImpact();
-    setState(() {
-      _permissions.remove(permission);
-    });
-    if (_permissions.isEmpty) {
-      setState(() => _showNoPermissions = true);
+    await _savePermissions([..._permissions]..remove(permission));
+  }
+
+  Future<void> _savePermissions(List<PermissionEntry> permissions) async {
+    if (_isUpdating) return;
+    _isUpdating = true;
+    try {
+      final id = widget.project?.id;
+      if (id != null) {
+        await ProjectRepository.instance.update(
+          id,
+          (project) => project.copyWith(permissions: permissions),
+        );
+      }
+      if (mounted) setState(() => _permissions = permissions);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save permissions.')),
+      );
+    } finally {
+      _isUpdating = false;
     }
   }
 }
@@ -168,6 +190,7 @@ class _EmptyPermissionsState extends StatelessWidget {
 class _PermissionList extends StatefulWidget {
   final List<PermissionEntry> permissions;
   final VoidCallback onAddPressed;
+  final ValueChanged<int> onEdit;
   final ValueChanged<PermissionEntry> onRemove;
   final SubmitraColors colors;
   final bool isDark;
@@ -175,6 +198,7 @@ class _PermissionList extends StatefulWidget {
   const _PermissionList({
     required this.permissions,
     required this.onAddPressed,
+    required this.onEdit,
     required this.onRemove,
     required this.colors,
     required this.isDark,
@@ -196,6 +220,7 @@ class _PermissionListState extends State<_PermissionList> {
         final perm = widget.permissions[index];
         return _PermissionCard(
           permission: perm,
+          onEdit: () => widget.onEdit(index),
           onRemove: () => widget.onRemove(perm),
           colors: colors,
         );
@@ -206,11 +231,13 @@ class _PermissionListState extends State<_PermissionList> {
 
 class _PermissionCard extends StatelessWidget {
   final PermissionEntry permission;
+  final VoidCallback onEdit;
   final VoidCallback onRemove;
   final SubmitraColors colors;
 
   const _PermissionCard({
     required this.permission,
+    required this.onEdit,
     required this.onRemove,
     required this.colors,
   });
@@ -218,6 +245,10 @@ class _PermissionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final (qualityScore, _) = PermissionQuality.scoreText(
+      generatedText: permission.generatedText,
+      featureDescription: permission.featureDescription,
+    );
     return Card(
       color: colors.surface,
       elevation: isDark ? 0 : 2,
@@ -239,13 +270,13 @@ class _PermissionCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                _QualityBadge(score: 3, colors: colors),
+                _QualityBadge(score: qualityScore, colors: colors),
                 const SizedBox(width: 4),
               ],
             ),
             const SizedBox(height: 4),
             Text(
-              'Uses: ${permission.featureDescription ?? '—'}',
+              'Uses: ${permission.featureDescription.isEmpty ? '—' : permission.featureDescription}',
               style: TextStyle(
                 fontFamily: 'Manrope',
                 fontSize: 12,
@@ -254,7 +285,7 @@ class _PermissionCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Usage: ${permission.generatedText ?? '—'}',
+              'Usage: ${permission.generatedText.isEmpty ? '—' : permission.generatedText}',
               style: TextStyle(
                 fontFamily: 'JetBrainsMono',
                 fontSize: 11,
@@ -268,7 +299,7 @@ class _PermissionCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
-                  onPressed: () => context.go('/permission-editor'),
+                  onPressed: onEdit,
                   child: const Text('Edit'),
                 ),
                 TextButton(

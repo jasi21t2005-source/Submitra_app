@@ -13,9 +13,7 @@ class SubmitraApp extends StatelessWidget {
       theme: SubmitraTheme.light(),
       darkTheme: SubmitraTheme.dark(),
       themeMode: ThemeMode.system,
-      routerDelegate: router.routerDelegate,
-      routeInformationParser: router.routeInformationParser,
-      routeInformationProvider: router.routeInformationProvider,
+      routerConfig: router,
       builder: (context, child) => _buildMaterial(context, child),
     );
   }

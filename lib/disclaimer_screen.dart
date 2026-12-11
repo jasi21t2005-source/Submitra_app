@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'core/router.dart';
 import 'core/strings.dart';
 import 'core/theme/submitra_theme.dart';
 
@@ -32,7 +32,7 @@ class _DisclaimerScreenState extends State<DisclaimerScreen> {
       title: const Text('Disclaimer'),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-        onPressed: () => context.pop(),
+        onPressed: () => safePop(context),
       ),
     );
   }

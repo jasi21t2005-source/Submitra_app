@@ -119,27 +119,67 @@ class Project {
     required this.colorTag,
   });
 
+  static String generateId() => _generateId();
+
+  Project copyWith({
+    String? id,
+    String? name,
+    String? bundleId,
+    Set<StoreTarget>? stores,
+    AppTraits? traits,
+    Set<String>? sdkIds,
+    List<DataPractice>? ownData,
+    List<PermissionEntry>? permissions,
+    Map<String, bool>? checklist,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? colorTag,
+  }) =>
+      Project(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        bundleId: bundleId ?? this.bundleId,
+        stores: stores ?? this.stores,
+        traits: traits ?? this.traits,
+        sdkIds: sdkIds ?? this.sdkIds,
+        ownData: ownData ?? this.ownData,
+        permissions: permissions ?? this.permissions,
+        checklist: checklist ?? this.checklist,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        colorTag: colorTag ?? this.colorTag,
+      );
+
   factory Project.fromMap(Map<String, dynamic> map) => Project(
-    id: map['id'] ?? _generateId(),
-    name: map['name'] ?? '',
-    bundleId: map['bundleId'],
+    id: (map['id']?.toString().isNotEmpty ?? false)
+        ? map['id'].toString()
+        : _generateId(),
+    name: map['name']?.toString() ?? '',
+    bundleId: map['bundleId']?.toString(),
     stores: _storeTargetsFromMap(map['stores']),
-    traits: AppTraits.fromMap(map['traits']),
-    sdkIds: Set<String>.from(map['sdkIds'] ?? []),
+    traits: map['traits'] is Map
+        ? AppTraits.fromMap(Map<String, dynamic>.from(map['traits'] as Map))
+        : AppTraits.fromMap(const {}),
+    sdkIds: (map['sdkIds'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .toSet() ??
+        {},
     ownData: (map['ownData'] as List<dynamic>?)
-        ?.map((e) => DataPractice.fromMap(e as Map<String, dynamic>))
-        .toList() ?? [],
+            ?.whereType<Map>()
+            .map((e) => DataPractice.fromMap(Map<String, dynamic>.from(e)))
+            .toList() ??
+        [],
     permissions: (map['permissions'] as List<dynamic>?)
-        ?.map((e) => PermissionEntry.fromMap(e as Map<String, dynamic>))
-        .toList() ?? [],
+            ?.whereType<Map>()
+            .map((e) => PermissionEntry.fromMap(Map<String, dynamic>.from(e)))
+            .toList() ??
+        [],
     checklist: _checklistFromMap(map['checklist']),
-    createdAt: map['createdAt'] != null
-        ? DateTime.parse(map['createdAt'] as String)
-        : DateTime.now(),
-    updatedAt: map['updatedAt'] != null
-        ? DateTime.parse(map['updatedAt'] as String)
-        : DateTime.now(),
-    colorTag: map['colorTag'] ?? 'signal',
+    createdAt: DateTime.tryParse(map['createdAt']?.toString() ?? '') ??
+        DateTime.now(),
+    updatedAt: DateTime.tryParse(map['updatedAt']?.toString() ?? '') ??
+        DateTime.now(),
+    colorTag: map['colorTag']?.toString() ?? 'signal',
   );
 
   Map<String, dynamic> toMap() => {
@@ -175,7 +215,7 @@ class Project {
     if (map == null) return {};
     final result = <String, bool>{};
     if (map is Map) {
-      map.forEach((k, v) => result[k.toString()] = v as bool);
+      map.forEach((k, v) => result[k.toString()] = v == true);
     }
     return result;
   }
@@ -317,5 +357,5 @@ class Project {
 
   @override
   String toString() =>
-      'Project{$name, id: ${id.substring(0, 8)}..., colorTag: $colorTag, score: $readinessScore}';
+      'Project{$name, id: $id, colorTag: $colorTag, score: $readinessScore}';
 }
