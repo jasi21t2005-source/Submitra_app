@@ -91,7 +91,7 @@ class ProjectRepository {
   }
 
   /// Parses JSON (object with `projects` list, JSON array, or single project object),
-  /// Validates the entire backup before writing and returns the number of IDs saved.
+  /// validates the entire backup before writing, and returns the number of IDs saved.
   /// Throws [FormatException] with a human-readable message on invalid input.
   Future<int> importFromJson(String rawJson) async {
     final trimmed = rawJson.trim();
@@ -143,6 +143,17 @@ class ProjectRepository {
       final name = item['name'];
       if (name is! String || name.trim().isEmpty) {
         throw FormatException('$label needs a name.');
+      }
+      // Project.fromMap skips non-object entries when recovering older local data.
+      // Reject them in an import so a malformed backup cannot replace valid data.
+      for (final field in ['ownData', 'permissions']) {
+        final value = item[field];
+        if (value != null &&
+            (value is! List || value.any((entry) => entry is! Map))) {
+          throw FormatException(
+            '$label field "$field" must be a list of objects.',
+          );
+        }
       }
       try {
         final project = Project.fromMap(item);

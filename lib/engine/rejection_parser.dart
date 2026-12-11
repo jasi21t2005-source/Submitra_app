@@ -1,202 +1,126 @@
-import 'dart:convert';
 import '../data/models/guideline.dart';
-import 'package:flutter/material.dart';
-import '../core/strings.dart';
 
-/// Parse Apple's rejection message to detect guideline numbers.
-/// Regex for guideline codes: (?:Guideline\s*)?(\d\.\d{1,2}(?:\.\d{1,2})?(?:\([a-z]{1,4}\))?)
-/// Deduplicate, keep order of appearance, match against guidelines.json.
-/// If no code found, keyword scoring against keywords; return top 3 with "Possible match" label.
+/// Finds guideline references and suggests catalog entries for uncoded messages.
 class RejectionParser {
-  /// Regex pattern for guideline codes.
-  static const guidelinePattern =
-      r'(?:Guideline\s*)?(\d\.\d{1,2}(?:\.\d{1,2})?(?:\([a-z]{1,4}\))?)';
+  static final _reference = RegExp(
+    r'(?<![\w.])(?:(guidelines?)(?:\s+|[ \t]*[:#][ \t]*))?'
+    r'([a-z]\d+\.\d+|\d{1,2}(?:\.\d{1,2}){0,2}(?:[ \t]*\([a-z]{1,4}\))*)'
+    r'(?![\w(]|\.\d)',
+    caseSensitive: false,
+  );
+  static final _versionLabel = RegExp(
+    r'\b(?:version|build|iOS|iPadOS|macOS|watchOS|tvOS)[ \t:#=]*v?[ \t]*$',
+    caseSensitive: false,
+  );
+  static final _headerEnd = RegExp(r'[ \t]*(?:[-:–—]|\r?(?:\n|$))');
 
-  /// Parse a rejection message and return matched guidelines.
-  /// Returns a list of matched guideline entries with scores and labels.
-  static List<ParsedResult> parse(String rejectionMessage,
-      {List<Guideline>? guidelinesCatalog}) {
-    final extractedCodes = <String>{};
+  static List<ParsedResult> parse(
+    String rejectionMessage, {
+    List<Guideline>? guidelinesCatalog,
+  }) {
+    if (rejectionMessage.trim().isEmpty) return const [];
 
-    // Find all guideline codes in the message
-    final regex = RegExp(guidelinePattern);
-    final matches = regex.allMatches(rejectionMessage);
-
-    for (final match in matches) {
-      if (match.group(1) != null) {
-        extractedCodes.add(match.group(1)!);
-      }
-    }
-
-    // Deduplicate while keeping order
-    final uniqueCodes = <String>[];
-    for (final code in extractedCodes) {
-      if (!uniqueCodes.contains(code)) {
-        uniqueCodes.add(code);
-      }
-    }
-
-    // Try to match against guidelines catalog
-    final matched = <ParsedResult>[];
-
-    for (final code in uniqueCodes) {
-      // First try exact match
-      final exact = guidelinesCatalog?.firstWhere(
-            (g) => g.code == code,
-            orElse: () => Guideline(
-              code: code,
-              title: code,
-              summary: '',
-              commonCauses: [],
-              fixSteps: [],
-              replyTemplate: '',
-              keywords: [],
-              officialUrl: '',
-            ),
-          );
-
-      if (exact != null && exact.code.isNotEmpty && exact.code != code) {
-        // Try parent code match (e.g. 5.1.1(v) → 5.1.1)
-        final parentCode = _parentCode(code);
-        final parentMatch = guidelinesCatalog?.firstWhere(
-              (g) => g.code == parentCode || g.parentCode == parentCode,
-              orElse: () => Guideline(code: parentCode, title: parentCode, summary: '', commonCauses: [], fixSteps: [], replyTemplate: '', keywords: [], officialUrl: ''),
-            );
-        if (parentMatch != null && parentMatch.code.isNotEmpty) {
-          matched.add(ParsedResult(
-            guideline: parentMatch,
-            matchType: 'parentCode',
-            code: parentCode,
-          ));
-          continue;
-        }
-      }
-
-      if (exact != null && exact.code.isNotEmpty) {
-        matched.add(ParsedResult(
-          guideline: exact,
-          matchType: 'exact',
-          code: code,
-        ));
-      }
-    }
-
-    // If no codes matched, do keyword scoring
-    if (matched.isEmpty) {
-      final keywordMatches = _keywordMatch(rejectionMessage, guidelinesCatalog);
-      matched.addAll(keywordMatches);
-    }
-
-    // Deduplicate by guideline code
+    final catalog = {
+      for (final guideline in guidelinesCatalog ?? const <Guideline>[])
+        _normalize(guideline.code): guideline,
+    };
+    final results = <ParsedResult>[];
     final seen = <String>{};
-    final result = <ParsedResult>[];
-    for (final r in matched) {
-      if (!seen.contains(r.guideline.code)) {
-        seen.add(r.guideline.code);
-        result.add(r);
+    for (final match in _reference.allMatches(rejectionMessage)) {
+      final code = _normalize(match.group(2)!);
+      final exact = catalog[code];
+      final guideline = exact ?? _findParent(code, catalog);
+      if (match.group(1) == null) {
+        if (!code.contains('.')) continue;
+        final contextStart = match.start < 40 ? 0 : match.start - 40;
+        final prefix = rejectionMessage.substring(contextStart, match.start);
+        if (_versionLabel.hasMatch(prefix)) continue;
+        if (guideline == null && !_isHeader(rejectionMessage, match)) continue;
       }
-    }
+      if (!seen.add(code)) continue;
 
-    // If still nothing, return empty state result
-    if (result.isEmpty) {
-      result.add(ParsedResult(
-        guideline: Guideline(
-          code: '',
-          title: 'No guideline number found',
-          summary: 'No guideline number found in the rejection message.',
-          commonCauses: [],
-          fixSteps: [],
-          replyTemplate: '',
-          keywords: [],
-          officialUrl: '',
-        ),
-        matchType: 'none',
-        code: '',
-        possible: true,
-      ));
-    }
-
-    return result;
-  }
-
-  /// Get the parent code from a full guideline code.
-  /// E.g. "5.1.1(v)" → "5.1.1", "5.1.1" → "5.1"
-  static String _parentCode(String code) {
-    final withoutParen = code.replaceAll(RegExp(r'\([a-z]+\)'), '').trim();
-    final parts = withoutParen.split('.');
-    if (parts.length >= 2) {
-      return '${parts[0]}.${parts[1]}';
-    }
-    return withoutParen;
-  }
-
-  /// Keyword-based matching against guidelines.
-  static List<ParsedResult> _keywordMatch(
-      String rejectionMessage, List<Guideline>? catalog) {
-    final lower = rejectionMessage.toLowerCase();
-    final scores = <String, double>{};
-
-    if (catalog == null) return [];
-
-    for (final guideline in catalog) {
-      var score = 0.0;
-      if (guideline.title.toLowerCase().contains(lower)) {
-        score += 10;
-      }
-      if (guideline.summary.toLowerCase().contains(lower)) {
-        score += 5;
-      }
-      for (final kw in guideline.keywords) {
-        if (lower.contains(kw.toLowerCase())) {
-          score += 3;
-        }
-      }
-      if (score > 0) {
-        scores[guideline.code] = score;
-      }
-    }
-
-    // Sort by score descending and take top 3
-    final sorted = scores.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    final result = <ParsedResult>[];
-    int count = 0;
-    for (final entry in sorted) {
-      if (count >= 3) break;
-      final guideline = catalog.firstWhere(
-            (g) => g.code == entry.key,
-            orElse: () => Guideline(code: entry.key, title: entry.key, summary: '', commonCauses: [], fixSteps: [], replyTemplate: '', keywords: [], officialUrl: ''),
+      final matchType = switch ((exact, guideline)) {
+        (Guideline(), _) => GuidelineMatch.exact,
+        (_, Guideline()) => GuidelineMatch.parent,
+        _ => GuidelineMatch.unlisted,
+      };
+      results.add(
+        ParsedResult(code: code, guideline: guideline, matchType: matchType),
       );
-      result.add(ParsedResult(
-        guideline: guideline,
-        matchType: 'keyword',
-        code: entry.key,
-        score: entry.value,
-        possible: true,
-      ));
-      count++;
     }
 
-    return result;
+    if (results.isNotEmpty) return results;
+    return _matchKeywords(rejectionMessage, catalog);
+  }
+
+  static String _normalize(String code) {
+    final normalized = code.replaceAll(RegExp(r'\s+'), '').toLowerCase();
+    return normalized.startsWith('c')
+        ? 'C${normalized.substring(1)}'
+        : normalized;
+  }
+
+  static bool _isHeader(String message, RegExpMatch match) {
+    final lineStart = message.lastIndexOf('\n', match.start) + 1;
+    final prefix = message.substring(lineStart, match.start).trim();
+    return (prefix.isEmpty || prefix == '-' || prefix == '•') &&
+        _headerEnd.matchAsPrefix(message, match.end) != null;
+  }
+
+  static Guideline? _findParent(String code, Map<String, Guideline> catalog) {
+    var current = code;
+    while (true) {
+      final suffixStart = current.lastIndexOf('(');
+      final end = suffixStart >= 0 ? suffixStart : current.lastIndexOf('.');
+      if (end < 0) return null;
+      current = current.substring(0, end);
+      final parent = catalog[current];
+      if (parent != null) return parent;
+    }
+  }
+
+  static List<ParsedResult> _matchKeywords(
+    String message,
+    Map<String, Guideline> catalog,
+  ) {
+    final matches = <(String, int)>[];
+    for (final entry in catalog.entries) {
+      var score = 0;
+      for (final keyword in entry.value.keywords) {
+        if (keyword.isEmpty) continue;
+        final pattern = RegExp(
+          '\\b${RegExp.escape(keyword)}\\b',
+          caseSensitive: false,
+        );
+        if (pattern.hasMatch(message)) score += keyword.split(' ').length;
+      }
+      if (score > 0) matches.add((entry.key, score));
+    }
+    matches.sort((a, b) {
+      final byScore = b.$2.compareTo(a.$2);
+      return byScore == 0 ? a.$1.compareTo(b.$1) : byScore;
+    });
+    return [
+      for (final (code, _) in matches.take(3))
+        ParsedResult(
+          code: code,
+          guideline: catalog[code],
+          matchType: GuidelineMatch.keyword,
+        ),
+    ];
   }
 }
 
-/// A parsed result from the rejection parser.
-class ParsedResult {
-  final Guideline guideline;
-  final String matchType; // 'exact', 'parentCode', 'keyword', 'none'
-  final String code;
-  final double? score;
-  final bool possible;
+enum GuidelineMatch { exact, parent, keyword, unlisted }
 
-  ParsedResult({
+class ParsedResult {
+  const ParsedResult({
+    required this.code,
     required this.guideline,
     required this.matchType,
-    required this.code,
-    this.score,
-    this.possible = false,
   });
 
-  @override
-  String toString() =>
-      'ParsedResult{${guideline.code}: ${guideline.title}, match: $matchType}';
+  final String code;
+  final Guideline? guideline;
+  final GuidelineMatch matchType;
 }

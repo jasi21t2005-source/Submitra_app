@@ -109,12 +109,22 @@ void main() {
       expect(find.textContaining('Invalid JSON format'), findsOneWidget);
       expect(ProjectRepository.instance.getAll(), isEmpty);
 
-      // Try importing valid JSON
-      await tester.enterText(
-        find.byType(TextField),
-        '{"projects":[{"name":"My iOS App","bundleId":"com.example.ios","stores":{"appStore":true}}]}',
+      const backup =
+          '{"projects":[{"name":"My iOS App","bundleId":"com.example.ios","stores":{"appStore":true}}]}';
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        return call.method == 'Clipboard.getData' ? {'text': backup} : null;
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+      await tester.tap(find.text('Paste'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        backup,
       );
-      await tester.pump();
+      expect(find.textContaining('Invalid JSON format'), findsNothing);
       await tester.tap(importButton);
       await tester.pumpAndSettle();
 
@@ -391,5 +401,30 @@ void main() {
       throwsA(isA<FormatException>()),
     );
     expect(ProjectRepository.instance.getAll().single.id, 'p1');
+
+    await expectLater(
+      ProjectRepository.instance.importFromJson(
+        '[{"name":"New project"},{"id":"p1","name":"Broken update","permissions":["camera"]}]',
+      ),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('Project 2 field "permissions"'),
+        ),
+      ),
+    );
+    expect(ProjectRepository.instance.getAll().single.toMap(), project.toMap());
+
+    await ProjectRepository.instance.importFromJson(
+      '[{"id":"p2","name":"Another project"}]',
+    );
+    final updated = project.copyWith(name: 'Updated app');
+    await ProjectRepository.instance.importFromJson(
+      jsonEncode(updated.toMap()),
+    );
+    expect(ProjectRepository.instance.getById('p1')!.toMap(), updated.toMap());
+    expect(ProjectRepository.instance.getById('p2')!.name, 'Another project');
+    expect(ProjectRepository.instance.getAll(), hasLength(2));
   });
 }

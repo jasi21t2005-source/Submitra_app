@@ -1,24 +1,147 @@
 {
   "guidelines": [
     {
-      "code": "C617.1",
-      "title": "Privacy APIs",
-      "summary": "App must describe why it accesses privacy-sensitive data",
-      "commonCauses": ["Missing NSPrivacyAccessedAPICategory declarations"],
-      "fixSteps": ["Add NSPrivacyAccessedAPICategory to Info.plist", "Declare all accessed API categories"],
-      "replyTemplate": "We added the required privacy API declarations for {apiCategory}.",
-      "keywords": ["privacy", "api", "tracking"],
-      "officialUrl": "https://developer.apple.com/documentation/privacy"
+      "code": "2.1",
+      "title": "App Completeness",
+      "summary": "Give App Review a complete build and enough information to exercise its main features.",
+      "commonCauses": [
+        "Missing demo credentials or setup instructions",
+        "Incomplete or unstable functionality"
+      ],
+      "fixSteps": [
+        "Test the submitted build on supported physical devices.",
+        "Address the specific information or evidence requested in the review message.",
+        "Add the demo steps and required access details to App Review Information."
+      ],
+      "replyTemplate": "Dear App Review, [describe what you tested and provide the requested information, attachments, and access instructions].",
+      "keywords": [
+        "information needed",
+        "app completeness",
+        "demo account",
+        "review notes",
+        "screen recording"
+      ],
+      "officialUrl": "https://developer.apple.com/app-store/review/guidelines/"
     },
     {
-      "code": "C92.1",
-      "title": "User Defaults",
-      "summary": "UserDefaults access requiring user consent",
-      "commonCauses": ["Unencrypted defaults storing user data"],
-      "fixSteps": ["Encrypt sensitive userDefaults data", "Add privacy manifest declaration"],
-      "replyTemplate": "Sensitive UserDefaults data is now encrypted and declared.",
-      "keywords": ["userdefaults", "encryption"],
-      "officialUrl": "https://developer.apple.com/documentation/foundation/userdefaults"
+      "code": "2.3",
+      "title": "Accurate Metadata",
+      "summary": "Make sure the product page and App Store Connect information reflect what the submitted build actually does.",
+      "commonCauses": [
+        "Outdated product page information",
+        "Screenshots or descriptions that misrepresent the app"
+      ],
+      "fixSteps": [
+        "Compare the listing with the submitted build.",
+        "Update the specific metadata fields mentioned in the review."
+      ],
+      "replyTemplate": "Dear App Review, [list the metadata you corrected and explain how it reflects the submitted build].",
+      "keywords": [
+        "accurate metadata",
+        "outdated metadata",
+        "app description"
+      ],
+      "officialUrl": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "code": "2.3.3",
+      "title": "App Store Screenshots",
+      "summary": "Use screenshots that demonstrate the app’s actual interface and features in use.",
+      "commonCauses": [
+        "Screenshots show only the launch screen, title art, or sign-in",
+        "Screenshots fail to demonstrate the main workflow"
+      ],
+      "fixSteps": [
+        "Capture the app in use on the supported device sizes.",
+        "Replace the screenshots called out in the review message and verify the listing in App Store Connect."
+      ],
+      "replyTemplate": "Dear App Review, [identify the screenshots you replaced and the app workflows the new images demonstrate].",
+      "keywords": [
+        "screenshot",
+        "screenshots",
+        "launch screen",
+        "splash screen",
+        "title art"
+      ],
+      "officialUrl": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "code": "4.2",
+      "title": "Minimum Functionality",
+      "summary": "The app should provide a useful, self-contained experience with meaningful features for its audience.",
+      "commonCauses": [
+        "Core features are too limited to demonstrate the app’s purpose",
+        "The submitted experience consists mostly of repackaged web content"
+      ],
+      "fixSteps": [
+        "Identify the specific functionality App Review says is missing or insufficient.",
+        "Test the main workflow and explain how to access it in the review notes."
+      ],
+      "replyTemplate": "Dear App Review, [describe the app’s substantive features and how to access them].",
+      "keywords": [
+        "minimum functionality",
+        "repackaged website"
+      ],
+      "officialUrl": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "code": "5.1",
+      "title": "Privacy",
+      "summary": "Describe and handle personal data in a way that accurately reflects what the app and its SDKs do.",
+      "commonCauses": [],
+      "fixSteps": [
+        "Identify which privacy requirement the review message refers to.",
+        "Verify the app’s behavior and disclosures against the specific privacy requirement."
+      ],
+      "replyTemplate": "Dear App Review, [describe the privacy issue, your changes, and how to verify them].",
+      "keywords": [],
+      "officialUrl": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "code": "5.1.1",
+      "title": "Data Collection and Storage",
+      "summary": "Explain what data the app handles and why. Permission prompts should tell people why access is needed and describe how the app uses it.",
+      "commonCauses": [
+        "A permission purpose string is vague",
+        "Privacy policy or data disclosures do not match the app’s behavior"
+      ],
+      "fixSteps": [
+        "Review the permission or data practice cited in the message.",
+        "For a permission prompt, describe its specific purpose and give a concrete example of use.",
+        "Verify the prompt on a physical device and make any related privacy disclosures accurate."
+      ],
+      "replyTemplate": "Dear App Review, [describe the updated permission message or privacy disclosure, and explain where to verify it in the app].",
+      "keywords": [
+        "purpose string",
+        "permission prompt",
+        "camera permission",
+        "privacy policy",
+        "data collection",
+        "data storage"
+      ],
+      "officialUrl": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "code": "5.2",
+      "title": "Intellectual Property",
+      "summary": "Use content, branding, and third-party services only when you have the required rights or authorization.",
+      "commonCauses": [
+        "Missing permission to use third-party content or branding",
+        "Missing authorization for a third-party service"
+      ],
+      "fixSteps": [
+        "Identify the specific material or service cited by App Review.",
+        "Provide relevant rights documentation or replace the material with content you can use."
+      ],
+      "replyTemplate": "Dear App Review, [describe the relevant rights or explain what material was removed or replaced].",
+      "keywords": [
+        "intellectual property",
+        "copyright",
+        "trademark",
+        "content rights",
+        "license to use"
+      ],
+      "officialUrl": "https://developer.apple.com/app-store/review/guidelines/"
     }
   ]
 }
