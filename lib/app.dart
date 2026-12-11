@@ -22,7 +22,7 @@ class SubmitraApp extends StatelessWidget {
 
   Widget _buildMaterial(BuildContext context, Widget? child) {
     return MediaQuery(
-      data: const MediaQueryData(
+      data: MediaQuery.of(context).copyWith(
         alwaysUse24HourFormat: true,
       ),
       child: child!,

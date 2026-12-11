@@ -124,7 +124,7 @@ class _RejectionDecoderScreenState extends State<RejectionDecoderScreen>
                 fontFamily: 'Manrope',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Color(0xE8EDF2),
+                color: Color(0xFFE8EDF2),
               ),
             ),
             const SizedBox(height: 12),
@@ -135,7 +135,7 @@ class _RejectionDecoderScreenState extends State<RejectionDecoderScreen>
               style: TextStyle(
                 fontFamily: 'Manrope',
                 fontSize: 14,
-                color: Color(0x5C6773),
+                color: Color(0xFF5C6773),
               ),
             ),
           ],

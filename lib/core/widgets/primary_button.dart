@@ -74,6 +74,7 @@ class _PrimaryButtonState extends State<PrimaryButton>
     }
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: widget.enabled ? widget.onPressed : null,
       onTapDown: (_) {
         if (widget.enabled) {

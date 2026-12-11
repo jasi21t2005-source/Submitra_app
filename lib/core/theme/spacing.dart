@@ -39,10 +39,10 @@ class SubmitraSpacing {
           ? SubmitraSpacing.light()
           : SubmitraSpacing(
               screenHorizontalPadding: lerpDoubleDouble(
-                this.screenHorizontalPadding,
+                screenHorizontalPadding,
                 other.screenHorizontalPadding,
                 t,
-              ),
+              ).round(),
               scale: scale,
             );
 

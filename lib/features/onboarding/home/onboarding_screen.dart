@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:go_router/go_router.dart';
+import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:store_readiness_kit/core/strings.dart';
 import 'package:store_readiness_kit/core/theme/submitra_theme.dart';
 import 'package:store_readiness_kit/core/widgets/primary_button.dart';
 
-/// Onboarding screen - first launch only, 3 pages.
+/// Onboarding screen - first launch only, 3 consistent boarding-pass pages.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -12,15 +14,70 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen>
-    with SingleTickerProviderStateMixin {
-  late PageController _pageController;
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  late final PageController _pageController;
   int _currentPage = 0;
+
+  static const _pages = [
+    _OnboardingPageData(
+      passNumber: 'PASS 01 / 03',
+      statusBadge: 'PRE-FLIGHT',
+      icon: Icons.flight_takeoff_rounded,
+      kicker: onboardingPage1Title,
+      headline: onboardingPage1Headline,
+      body: onboardingPage1Body,
+      stubLeftLabel: 'ROUTE',
+      stubLeftValue: 'IOS · PLAY',
+      stubRightLabel: 'CHECK',
+      stubRightValue: 'PAPERWORK',
+    ),
+    _OnboardingPageData(
+      passNumber: 'PASS 02 / 03',
+      statusBadge: 'INSPECT',
+      icon: Icons.hub_rounded,
+      kicker: onboardingPage2Title,
+      headline: onboardingPage2Headline,
+      body: onboardingPage2Body,
+      stubLeftLabel: 'SDK SCAN',
+      stubLeftValue: 'DATA PRACTICES',
+      stubRightLabel: 'VISIBILITY',
+      stubRightValue: '100% CLEAR',
+    ),
+    _OnboardingPageData(
+      passNumber: 'PASS 03 / 03',
+      statusBadge: 'CLEARED',
+      icon: Icons.verified_rounded,
+      kicker: onboardingPage3Title,
+      headline: onboardingPage3Headline,
+      body: onboardingPage3Body,
+      stubLeftLabel: 'OUTPUTS',
+      stubLeftValue: 'XCPRIVACY · POLICY',
+      stubRightLabel: 'STATUS',
+      stubRightValue: 'READY',
+      isCleared: true,
+    ),
+  ];
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
+    _checkOnboardingStatus();
+  }
+
+  void _checkOnboardingStatus() {
+    try {
+      if (!Hive.isBoxOpen('settings')) return;
+      final box = Hive.box('settings');
+      final done = box.get('onboardingDone', defaultValue: false);
+      if (done == true) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            context.go('/home');
+          }
+        });
+      }
+    } catch (_) {}
   }
 
   @override
@@ -32,33 +89,70 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   @override
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? colors.ink : colors.surface,
+      backgroundColor: colors.ink,
       body: SafeArea(
         child: Column(
           children: [
-            _PageIndicator(currentPage: _currentPage, totalPages: 3),
-            const SizedBox(height: 40),
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                onPageChanged: (int page) {
-                  setState(() => _currentPage = page);
-                },
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
+              child: Row(
                 children: [
-                  _Page1(onContinue: _onContinue),
-                  _Page2(onContinue: _onContinue),
-                  _Page3(onContinue: _onContinue),
+                  _PageIndicator(
+                    currentPage: _currentPage,
+                    totalPages: _pages.length,
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: _completeOnboarding,
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.signal,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                    ),
+                    child: Text(
+                      'Skip',
+                      style: TextStyle(
+                        fontFamily: 'Manrope',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: colors.signal,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
+            Expanded(
+              child: PageView.builder(
+                controller: _pageController,
+                itemCount: _pages.length,
+                onPageChanged: (int page) {
+                  setState(() => _currentPage = page);
+                },
+                itemBuilder: (context, index) {
+                  return _OnboardingTicketPage(
+                    data: _pages[index],
+                    scaffoldBackground: colors.ink,
+                  );
+                },
+              ),
+            ),
             Padding(
-              padding: const EdgeInsets.all(20),
-              child: PrimaryButton(
-                text: _currentPage < 2 ? 'Continue' : 'Start a project',
-                onPressed: _currentPage < 2 ? _onContinue : _onStartProject,
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              child: SizedBox(
+                width: double.infinity,
+                child: PrimaryButton(
+                  text: _currentPage < _pages.length - 1
+                      ? 'Continue'
+                      : 'Get Started',
+                  onPressed: _currentPage < _pages.length - 1
+                      ? _onContinue
+                      : _completeOnboarding,
+                ),
               ),
             ),
           ],
@@ -69,61 +163,298 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   void _onContinue() {
     HapticFeedback.lightImpact();
-    if (_currentPage < 2) {
+    if (_currentPage < _pages.length - 1) {
       _pageController.nextPage(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
       );
     } else {
-      _onStartProject();
+      _completeOnboarding();
     }
   }
 
-  void _onStartProject() {
+  Future<void> _completeOnboarding() async {
     HapticFeedback.mediumImpact();
-    if (context.mounted) {
-      context.go('/home');
-    }
+    try {
+      if (Hive.isBoxOpen('settings')) {
+        final box = Hive.box('settings');
+        await box.put('onboardingDone', true);
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    context.go('/home');
   }
 }
 
-class _Page1 extends StatelessWidget {
-  final VoidCallback onContinue;
-  const _Page1({required this.onContinue});
+class _OnboardingPageData {
+  final String passNumber;
+  final String statusBadge;
+  final IconData icon;
+  final String kicker;
+  final String headline;
+  final String body;
+  final String stubLeftLabel;
+  final String stubLeftValue;
+  final String stubRightLabel;
+  final String stubRightValue;
+  final bool isCleared;
+
+  const _OnboardingPageData({
+    required this.passNumber,
+    required this.statusBadge,
+    required this.icon,
+    required this.kicker,
+    required this.headline,
+    required this.body,
+    required this.stubLeftLabel,
+    required this.stubLeftValue,
+    required this.stubRightLabel,
+    required this.stubRightValue,
+    this.isCleared = false,
+  });
+}
+
+class _OnboardingTicketPage extends StatelessWidget {
+  final _OnboardingPageData data;
+  final Color scaffoldBackground;
+
+  const _OnboardingTicketPage({
+    required this.data,
+    required this.scaffoldBackground,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(double.infinity, double.infinity),
-      painter: _Page1Painter(),
-      child: const Center(
-        child: Padding(
-          padding: EdgeInsets.all(40),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'MY APP → APP STORE',
-                style: TextStyle(
-                  fontFamily: 'InstrumentSerif',
-                  fontSize: 30,
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: -0.3,
-                  color: Color(0xFF1A1D21),
+    final colors = SubmitraTheme.of(context).colors;
+    final accentColor = data.isCleared ? colors.cleared : colors.signal;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: Center(
+        child: SingleChildScrollView(
+          child: Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(maxWidth: 440),
+            decoration: BoxDecoration(
+              color: colors.paper,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: colors.hairline, width: 1),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(21),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                // Top boarding-pass header strip
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
+                  child: Row(
+                    children: [
+                      Text(
+                        data.passNumber,
+                        style: TextStyle(
+                          fontFamily: 'JetBrainsMono',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.0,
+                          color: colors.paperMuted,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accentColor.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: accentColor.withValues(alpha: 0.5),
+                            width: 1,
+                          ),
+                        ),
+                        child: Text(
+                          data.statusBadge,
+                          style: TextStyle(
+                            fontFamily: 'Manrope',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.1,
+                            color: colors.paperInk,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              SizedBox(height: 20),
-              Text(
-                'Ship without the guesswork.',
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 17,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0,
-                  color: Color(0xFF5C6773),
+
+                // Main ticket body
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: accentColor.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: accentColor.withValues(alpha: 0.4),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Icon(
+                          data.icon,
+                          size: 34,
+                          color: colors.paperInk,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        data.kicker,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'JetBrainsMono',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.4,
+                          color: colors.paperMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        data.headline,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'InstrumentSerif',
+                          fontSize: 32,
+                          height: 36 / 32,
+                          fontWeight: FontWeight.w400,
+                          letterSpacing: -0.3,
+                          color: colors.paperInk,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        data.body,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 15,
+                          height: 22 / 15,
+                          fontWeight: FontWeight.w500,
+                          color: colors.paperMuted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+
+                // Ticket perforation divider with side notches
+                SizedBox(
+                  height: 24,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: CustomPaint(
+                          size: const Size(double.infinity, 2),
+                          painter: _DashedLinePainter(color: colors.paperMuted),
+                        ),
+                      ),
+                      Positioned(
+                        left: -12,
+                        child: Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: scaffoldBackground,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: colors.hairline, width: 1),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: -12,
+                        child: Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: scaffoldBackground,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: colors.hairline, width: 1),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Bottom ticket stub
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 12, 22, 20),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              data.stubLeftLabel,
+                              style: TextStyle(
+                                fontFamily: 'JetBrainsMono',
+                                fontSize: 10,
+                                letterSpacing: 1.0,
+                                color: colors.paperMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              data.stubLeftValue,
+                              style: TextStyle(
+                                fontFamily: 'JetBrainsMono',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: colors.paperInk,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            data.stubRightLabel,
+                            style: TextStyle(
+                              fontFamily: 'JetBrainsMono',
+                              fontSize: 10,
+                              letterSpacing: 1.0,
+                              color: colors.paperMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            data.stubRightValue,
+                            style: TextStyle(
+                              fontFamily: 'JetBrainsMono',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: colors.paperInk,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            ),
           ),
         ),
       ),
@@ -131,189 +462,33 @@ class _Page1 extends StatelessWidget {
   }
 }
 
-class _Page2 extends StatelessWidget {
-  final VoidCallback onContinue;
-  const _Page2({required this.onContinue});
+class _DashedLinePainter extends CustomPainter {
+  final Color color;
 
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(double.infinity, double.infinity),
-      painter: _Page2Painter(),
-      child: const Center(
-        child: Padding(
-          padding: EdgeInsets.all(40),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'SDK CHIPPING',
-                style: TextStyle(
-                  fontFamily: 'InstrumentSerif',
-                  fontSize: 30,
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: -0.3,
-                  color: Color(0xFF1A1D21),
-                ),
-              ),
-              SizedBox(height: 20),
-              Text(
-                'Every third-party SDK brings data practices. We make them visible.',
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 17,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0,
-                  color: Color(0xFF5C6773),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
+  const _DashedLinePainter({required this.color});
 
-class _Page3 extends StatelessWidget {
-  final VoidCallback onContinue;
-  const _Page3({required this.onContinue});
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(double.infinity, double.infinity),
-      painter: _Page3Painter(),
-      child: const Center(
-        child: Padding(
-          padding: EdgeInsets.all(40),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'GET CLEARED',
-                style: TextStyle(
-                  fontFamily: 'InstrumentSerif',
-                  fontSize: 30,
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: -0.3,
-                  color: Color(0xFF1A1D21),
-                ),
-              ),
-              SizedBox(height: 20),
-              Text(
-                'Get cleared for takeoff.',
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 17,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0,
-                  color: Color(0xFF5C6773),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Page1Painter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0xFFF3EEE3);
-    final path = Path();
-
-    final width = size.width;
-    final height = size.height * 0.8;
-    const double x = 0.0;
-    final double y = (size.height - height) / 2;
-
-    path.addRect(Rect.fromLTWH(x, y, width, height));
-
-    final perforationPaint = Paint()
-      ..color = const Color(0xFF6B6459)
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.45)
       ..strokeWidth = 1.5
       ..style = PaintingStyle.stroke;
 
-    const double dashWidth = 6.0;
-    const double dashGap = 5.0;
-    const double startX = 6.0;
-    final endX = size.width - 6.0;
-
-    double px = startX;
-    while (px < endX) {
+    const dashWidth = 6.0;
+    const dashGap = 5.0;
+    double x = 0.0;
+    while (x < size.width) {
       canvas.drawLine(
-        Offset(px, y + height * 0.62),
-        Offset(px + dashWidth, y + height * 0.62),
-        perforationPaint,
+        Offset(x, size.height / 2),
+        Offset((x + dashWidth).clamp(0.0, size.width), size.height / 2),
+        paint,
       );
-      px += dashWidth + dashGap;
+      x += dashWidth + dashGap;
     }
-
-    canvas.drawPath(path, paint);
   }
 
   @override
-  bool shouldRepaint(_Page1Painter old) => false;
-}
-
-class _Page2Painter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rectHeight = size.height * 0.3;
-    final rectWidth = size.width * 0.6;
-    final rectX = (size.width - rectWidth) / 2;
-    final rectY = size.height * 0.15;
-
-    final stubPaint = Paint()..color = const Color(0xFF1A1D21);
-    final stubPath = Path();
-    stubPath.addRect(Rect.fromLTWH(rectX, rectY + rectHeight, rectWidth, rectHeight * 0.3));
-    canvas.drawPath(stubPath, stubPaint);
-  }
-
-  @override
-  bool shouldRepaint(_Page2Painter old) => false;
-}
-
-class _Page3Painter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0xFFF3EEE3);
-    final path = Path();
-
-    final width = size.width;
-    final height = size.height * 0.8;
-    const double x = 0.0;
-    final double y = (size.height - height) / 2;
-
-    path.addRect(Rect.fromLTWH(x, y, width, height));
-
-    final perforationPaint = Paint()
-      ..color = const Color(0xFF6B6459)
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-
-    const double dashWidth = 6.0;
-    const double dashGap = 5.0;
-    const double startX = 6.0;
-    final endX = width - 6.0;
-    double px = startX;
-    while (px < endX) {
-      canvas.drawLine(
-        Offset(px, y + height * 0.62),
-        Offset(px + dashWidth, y + height * 0.62),
-        perforationPaint,
-      );
-      px += dashWidth + dashGap;
-    }
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(_Page3Painter old) => false;
+  bool shouldRepaint(_DashedLinePainter old) => old.color != color;
 }
 
 class _PageIndicator extends StatelessWidget {
@@ -330,16 +505,18 @@ class _PageIndicator extends StatelessWidget {
     final colors = SubmitraTheme.of(context).colors;
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: List.generate(totalPages, (index) {
         final isActive = index == currentPage;
-        return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: isActive ? 36 : 24,
-          height: 4,
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          margin: const EdgeInsets.only(right: 6),
+          width: isActive ? 32 : 16,
+          height: 5,
           decoration: BoxDecoration(
             color: isActive ? colors.signal : colors.hairline,
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.circular(3),
           ),
         );
       }),

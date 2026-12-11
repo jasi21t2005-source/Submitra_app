@@ -39,11 +39,11 @@ class AppScaffold extends StatelessWidget {
     );
   }
 
-  AppBar _buildAppBar(BuildContext context, Color colors, bool isDark) {
+  AppBar _buildAppBar(BuildContext context, SubmitraColors colors, bool isDark) {
     return AppBar(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      toolbarHeight: kToolbarHeight + kToolbarPadding * 2,
+      toolbarHeight: kToolbarHeight + 16,
       automaticallyImplyLeading: automaticallyImplyLeading ?? true,
       title: largeTitle != null
           ? AnimatedSwitcher(
@@ -60,13 +60,13 @@ class AppScaffold extends StatelessWidget {
                               letterSpacing: -0.5,
                               color: colors.textPrimary,
                             )
-                          : TextStyle(
+                          : const TextStyle(
                               fontFamily: 'InstrumentSerif',
                               fontSize: 40,
                               height: 44 / 40,
                               fontWeight: FontWeight.w400,
                               letterSpacing: -0.5,
-                              color: Color(0x14181D),
+                              color: Color(0xFF14181D),
                             ),
                     )
                   : const SizedBox.shrink(),

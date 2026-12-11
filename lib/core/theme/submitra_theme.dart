@@ -40,42 +40,42 @@ class SubmitraColors extends ThemeExtension<SubmitraColors> {
     required this.info,
   });
 
-  factory SubmitraColors.light() => SubmitraColors(
-    ink: const Color(0xF6F3EC),
-    surface: const Color(0xFFFFFF),
-    surfaceRaised: const Color(0xEFEAE0),
-    hairline: const Color(0xDDD6C8),
-    paper: const Color(0xFFFFFF),
-    paperInk: const Color(0x14181D),
-    paperMuted: const Color(0x6B6459),
-    textPrimary: const Color(0x14181D),
-    textSecondary: const Color(0x4F5A66),
-    textTertiary: const Color(0x8D96A0),
-    signal: const Color(0xC77D00),
-    onSignal: const Color(0xFFFFFF),
-    cleared: const Color(0x128A5A),
-    hold: const Color(0xC77D00),
-    rejected: const Color(0xD63B3B),
-    info: const Color(0x1F6FC9),
+  factory SubmitraColors.light() => const SubmitraColors(
+    ink: Color(0xFFF6F3EC),
+    surface: Color(0xFFFFFFFF),
+    surfaceRaised: Color(0xFFEFEAE0),
+    hairline: Color(0xFFDDD6C8),
+    paper: Color(0xFFFFFFFF),
+    paperInk: Color(0xFF14181D),
+    paperMuted: Color(0xFF6B6459),
+    textPrimary: Color(0xFF14181D),
+    textSecondary: Color(0xFF4F5A66),
+    textTertiary: Color(0xFF8D96A0),
+    signal: Color(0xFFC77D00),
+    onSignal: Color(0xFFFFFFFF),
+    cleared: Color(0xFF128A5A),
+    hold: Color(0xFFC77D00),
+    rejected: Color(0xFFD63B3B),
+    info: Color(0xFF1F6FC9),
   );
 
-  factory SubmitraColors.dark() => SubmitraColors(
-    ink: const Color(0x0E1116),
-    surface: const Color(0x161B22),
-    surfaceRaised: const Color(0x1E252E),
-    hairline: const Color(0x2A323C),
-    paper: const Color(0xF3EEE3),
-    paperInk: const Color(0x1A1D21),
-    paperMuted: const Color(0x6B6459),
-    textPrimary: const Color(0xE8EDF2),
-    textSecondary: const Color(0x9AA6B2),
-    textTertiary: const Color(0x5C6773),
-    signal: const Color(0xFFB547),
-    onSignal: const Color(0x1A1205),
-    cleared: const Color(0x3DDC97),
-    hold: const Color(0xFFB547),
-    rejected: const Color(0xFF5D5D),
-    info: const Color(0x6CB4FF),
+  factory SubmitraColors.dark() => const SubmitraColors(
+    ink: Color(0xFF0E1116),
+    surface: Color(0xFF161B22),
+    surfaceRaised: Color(0xFF1E252E),
+    hairline: Color(0xFF2A323C),
+    paper: Color(0xFFF3EEE3),
+    paperInk: Color(0xFF1A1D21),
+    paperMuted: Color(0xFF6B6459),
+    textPrimary: Color(0xFFE8EDF2),
+    textSecondary: Color(0xFF9AA6B2),
+    textTertiary: Color(0xFF5C6773),
+    signal: Color(0xFFFFB547),
+    onSignal: Color(0xFF1A1205),
+    cleared: Color(0xFF3DDC97),
+    hold: Color(0xFFFFB547),
+    rejected: Color(0xFFFF5D5D),
+    info: Color(0xFF6CB4FF),
   );
 
   @override
@@ -256,14 +256,14 @@ class SubmitraTypography extends ThemeExtension<SubmitraTypography> {
     ),
   );
 
-  factory SubmitraTypography.dark() => SubmitraTypography(
+  factory SubmitraTypography.dark() => const SubmitraTypography(
     displayL: TextStyle(
       fontFamily: 'InstrumentSerif',
       fontSize: 40,
       height: 44 / 40,
       fontWeight: FontWeight.w400,
       letterSpacing: -0.5,
-      color: Color(0xE8EDF2),
+      color: Color(0xFFE8EDF2),
     ),
     displayM: TextStyle(
       fontFamily: 'InstrumentSerif',
@@ -271,7 +271,7 @@ class SubmitraTypography extends ThemeExtension<SubmitraTypography> {
       height: 34 / 30,
       fontWeight: FontWeight.w400,
       letterSpacing: -0.3,
-      color: Color(0xE8EDF2),
+      color: Color(0xFFE8EDF2),
     ),
     titleL: TextStyle(
       fontFamily: 'Manrope',
@@ -279,7 +279,7 @@ class SubmitraTypography extends ThemeExtension<SubmitraTypography> {
       height: 26 / 20,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.2,
-      color: Color(0xE8EDF2),
+      color: Color(0xFFE8EDF2),
     ),
     titleM: TextStyle(
       fontFamily: 'Manrope',
@@ -287,7 +287,7 @@ class SubmitraTypography extends ThemeExtension<SubmitraTypography> {
       height: 22 / 17,
       fontWeight: FontWeight.w600,
       letterSpacing: 0,
-      color: Color(0xE8EDF2),
+      color: Color(0xFFE8EDF2),
     ),
     body: TextStyle(
       fontFamily: 'Manrope',
@@ -295,7 +295,7 @@ class SubmitraTypography extends ThemeExtension<SubmitraTypography> {
       height: 22 / 15,
       fontWeight: FontWeight.w500,
       letterSpacing: 0,
-      color: Color(0xE8EDF2),
+      color: Color(0xFFE8EDF2),
     ),
     bodySmall: TextStyle(
       fontFamily: 'Manrope',
@@ -303,7 +303,7 @@ class SubmitraTypography extends ThemeExtension<SubmitraTypography> {
       height: 18 / 13,
       fontWeight: FontWeight.w500,
       letterSpacing: 0,
-      color: Color(0xE8EDF2),
+      color: Color(0xFFE8EDF2),
     ),
     label: TextStyle(
       fontFamily: 'Manrope',
@@ -311,7 +311,7 @@ class SubmitraTypography extends ThemeExtension<SubmitraTypography> {
       height: 16 / 12,
       fontWeight: FontWeight.w700,
       letterSpacing: 1.2,
-      color: Color(0xE8EDF2),
+      color: Color(0xFFE8EDF2),
     ),
     mono: TextStyle(
       fontFamily: 'JetBrainsMono',
@@ -319,7 +319,7 @@ class SubmitraTypography extends ThemeExtension<SubmitraTypography> {
       height: 19 / 13,
       fontWeight: FontWeight.w400,
       letterSpacing: 0,
-      color: Color(0xE8EDF2),
+      color: Color(0xFFE8EDF2),
     ),
     monoL: TextStyle(
       fontFamily: 'JetBrainsMono',
@@ -327,7 +327,7 @@ class SubmitraTypography extends ThemeExtension<SubmitraTypography> {
       height: 32 / 28,
       fontWeight: FontWeight.w600,
       letterSpacing: -0.5,
-      color: Color(0xE8EDF2),
+      color: Color(0xFFE8EDF2),
     ),
   );
 
@@ -494,7 +494,7 @@ class SubmitraTheme {
         borderRadius: BorderRadius.circular(10),
       ),
       errorBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: Color(0xD63B3B)),
+        borderSide: const BorderSide(color: Color(0xFFD63B3B)),
         borderRadius: BorderRadius.circular(10),
       ),
       focusedErrorBorder: OutlineInputBorder(
@@ -542,7 +542,7 @@ class SubmitraTheme {
         borderRadius: BorderRadius.circular(10),
       ),
       errorBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: Color(0xD63B3B)),
+        borderSide: const BorderSide(color: Color(0xFFD63B3B)),
         borderRadius: BorderRadius.circular(10),
       ),
       focusedErrorBorder: OutlineInputBorder(
