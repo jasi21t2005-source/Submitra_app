@@ -54,22 +54,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 ],
               ),
             ),
-            if (_currentPage < 2)
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: PrimaryButton(
-                  text: 'Continue',
-                  onPressed: _onContinue,
-                ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: ElevatedButton(
-                  onPressed: _onStartProject,
-                  child: const Text('Start a project'),
-                ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: PrimaryButton(
+                text: _currentPage < 2 ? 'Continue' : 'Start a project',
+                onPressed: _currentPage < 2 ? _onContinue : _onStartProject,
               ),
+            ),
           ],
         ),
       ),

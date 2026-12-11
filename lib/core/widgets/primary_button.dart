@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import '../theme/submitra_theme.dart';
 
 /// Primary button - height 54, radius 14, fill signal, text onSignal Manrope 700 16.
-/// Pressed: darken 8%. Disabled: surfaceRaised + textTertiary.
-/// Secondary button: transparent, border hairline, textPrimary.
 class PrimaryButton extends StatefulWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -42,7 +40,6 @@ class _PrimaryButtonState extends State<PrimaryButton>
   @override
   Widget build(BuildContext context) {
     final colors = SubmitraTheme.of(context).colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final btnHeight = 54.0;
     final radius = 14.0;
 
@@ -53,7 +50,6 @@ class _PrimaryButtonState extends State<PrimaryButton>
       if (widget.secondary) {
         return Colors.transparent;
       }
-      // Default: signal fill
       return colors.signal;
     }
 
@@ -78,21 +74,22 @@ class _PrimaryButtonState extends State<PrimaryButton>
     }
 
     return GestureDetector(
+      onTap: widget.enabled ? widget.onPressed : null,
       onTapDown: (_) {
         if (widget.enabled) {
-          _pressed = true;
+          setState(() => _pressed = true);
           _controller.forward();
         }
       },
       onTapUp: (_) {
         if (widget.enabled) {
-          _pressed = false;
+          setState(() => _pressed = false);
           _controller.reverse();
         }
       },
       onTapCancel: () {
         if (widget.enabled) {
-          _pressed = false;
+          setState(() => _pressed = false);
           _controller.reverse();
         }
       },
