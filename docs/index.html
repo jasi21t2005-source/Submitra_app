@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Submitra — Privacy Policy &amp; Terms</title>
+<meta name="description" content="Privacy Policy, Terms of Use and Support for Submitra, the offline App Store submission readiness tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #F6F3EC; --surface: #FFFFFF; --hairline: #DDD6C8;
+    --paper: #FFFFFF; --paper-ink: #14181D; --paper-muted: #6B6459;
+    --text: #14181D; --text-2: #4F5A66; --text-3: #8D96A0;
+    --signal: #C77D00; --cleared: #128A5A; --info: #1F6FC9;
+    --shadow: 0 8px 24px rgba(0,0,0,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #0E1116; --surface: #161B22; --hairline: #2A323C;
+      --paper: #F3EEE3; --paper-ink: #1A1D21; --paper-muted: #6B6459;
+      --text: #E8EDF2; --text-2: #9AA6B2; --text-3: #5C6773;
+      --signal: #FFB547; --cleared: #3DDC97; --info: #6CB4FF;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--ink); color: var(--text);
+    font: 500 16px/1.65 "Manrope", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px 80px; }
+
+  header { padding: 56px 0 28px; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+  .mark {
+    width: 44px; height: 44px; border-radius: 11px; background: #0E1116;
+    display: grid; place-items: center; border: 1px solid var(--hairline);
+  }
+  .brand-name { font: 700 18px "Manrope", sans-serif; letter-spacing: -.2px; }
+  h1 {
+    font: 400 clamp(38px, 7vw, 56px)/1.05 "Instrument Serif", serif;
+    letter-spacing: -.5px; margin: 0 0 14px;
+  }
+  h1 em { color: var(--signal); }
+  .lede { color: var(--text-2); margin: 0; max-width: 560px; }
+
+  nav {
+    position: sticky; top: 0; z-index: 5; background: var(--ink);
+    border-bottom: 1px solid var(--hairline); margin: 0 -20px; padding: 12px 20px;
+    display: flex; gap: 8px; overflow-x: auto;
+  }
+  nav a {
+    flex: none; text-decoration: none; color: var(--text);
+    font: 700 12px "Manrope", sans-serif; letter-spacing: 1.2px; text-transform: uppercase;
+    border: 1px solid var(--hairline); border-radius: 10px; padding: 8px 14px;
+  }
+  nav a:hover { border-color: var(--signal); color: var(--signal); }
+
+  /* Boarding-pass summary card */
+  .ticket {
+    position: relative; background: var(--paper); color: var(--paper-ink);
+    border-radius: 18px; margin: 32px 0 8px; box-shadow: var(--shadow);
+    border: 1px solid var(--hairline);
+    -webkit-mask:
+      radial-gradient(circle 10px at 0 62%, transparent 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 10px at 100% 62%, transparent 98%, #000) right / 51% 100% no-repeat;
+            mask:
+      radial-gradient(circle 10px at 0 62%, transparent 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 10px at 100% 62%, transparent 98%, #000) right / 51% 100% no-repeat;
+  }
+  .ticket-top { padding: 24px 24px 20px; position: relative; }
+  .ticket-top h2 { font: 400 28px/1.1 "Instrument Serif", serif; margin: 0 0 6px; }
+  .ticket-top p { margin: 0; color: var(--paper-muted); font-size: 15px; max-width: 70%; }
+  .stamp {
+    position: absolute; top: 22px; right: 22px; transform: rotate(-8deg);
+    border: 2.5px solid #128A5A; color: #128A5A; border-radius: 6px;
+    padding: 5px 10px; font: 800 13px "Manrope", sans-serif; letter-spacing: 2px; opacity: .92;
+  }
+  .perf { border-top: 1.5px dashed rgba(107,100,89,.4); margin: 0 18px; }
+  .ticket-stub {
+    padding: 16px 24px 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    font: 400 12px/1.5 "JetBrains Mono", monospace; color: var(--paper-muted);
+  }
+  .ticket-stub b { display: block; color: var(--paper-ink); font-weight: 600; font-size: 13px; }
+
+  section { padding-top: 40px; scroll-margin-top: 64px; }
+  .label {
+    font: 700 12px "Manrope", sans-serif; letter-spacing: 1.2px; text-transform: uppercase;
+    color: var(--signal); margin: 0 0 8px;
+  }
+  section > h2 {
+    font: 400 36px/1.1 "Instrument Serif", serif; margin: 0 0 6px; letter-spacing: -.3px;
+  }
+  .meta { font: 400 13px "JetBrains Mono", monospace; color: var(--text-3); margin: 0 0 20px; }
+  h3 { font: 700 18px/1.3 "Manrope", sans-serif; margin: 28px 0 8px; letter-spacing: -.2px; }
+  p, li { color: var(--text-2); }
+  p strong, li strong { color: var(--text); }
+  ul { padding-left: 20px; }
+  li { margin: 6px 0; }
+  a { color: var(--info); }
+  hr { border: 0; border-top: 1.5px dashed var(--hairline); margin: 48px 0 0; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--hairline); border-radius: 18px;
+    padding: 20px 22px; margin-top: 16px;
+  }
+  .card p { margin: 0; }
+  .mono { font-family: "JetBrains Mono", monospace; font-size: 14px; }
+  .btn {
+    display: inline-block; margin-top: 14px; background: var(--signal); color: #1A1205;
+    text-decoration: none; font: 700 15px "Manrope", sans-serif; padding: 13px 20px; border-radius: 14px;
+  }
+  footer {
+    margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--hairline);
+    font: 400 12px/1.6 "JetBrains Mono", monospace; color: var(--text-3);
+  }
+  @media (max-width: 520px) {
+    .ticket-top p { max-width: 100%; margin-top: 40px; }
+    .ticket-stub { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+          <rect x="3" y="6" width="20" height="14" rx="3" fill="#F3EEE3" transform="rotate(-12 13 13)"/>
+          <rect x="8.5" y="8.5" width="9" height="9" rx="2" stroke="#FFB547" stroke-width="1.8"/>
+          <path d="M10.6 13.1l1.7 1.7 3.2-3.4" stroke="#FFB547" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="brand-name">Submitra</span>
+    </div>
+    <h1>Your projects stay <em>on your device.</em></h1>
+    <p class="lede">Submitra helps developers prepare App Store and Google Play submissions offline. You choose what to export, share, or send to support.</p>
+  </header>
+
+  <nav aria-label="Sections">
+    <a href="#privacy">Privacy Policy</a>
+    <a href="#terms">Terms of Use</a>
+    <a href="#support">Support</a>
+  </nav>
+
+  <div class="ticket" role="note" aria-label="Privacy summary">
+    <div class="ticket-top">
+      <h2>Local project storage</h2>
+      <p>Submitra saves projects on your device. The app has no accounts, analytics, ads, or tracking.</p>
+      <span class="stamp">Cleared</span>
+    </div>
+    <div class="perf"></div>
+    <div class="ticket-stub">
+      <span>PROJECT WORKSPACE<b>Offline</b></span>
+      <span>PROJECT STORAGE<b>On device</b></span>
+      <span>EXPORTS<b>User initiated</b></span>
+    </div>
+  </div>
+
+  <!-- PRIVACY -->
+  <section id="privacy">
+    <p class="label">01 · Privacy</p>
+    <h2>Privacy Policy</h2>
+    <p class="meta">Last updated December 11, 2026</p>
+
+    <p>This policy explains how the Submitra mobile app handles projects, local settings, exports, and support inquiries.</p>
+
+    <h3>Information stored on your device</h3>
+    <p>Submitra saves the project details you enter or import in local app storage. These can include app names, bundle identifiers, store targets, app features, SDK selections, descriptions of data use, permission descriptions, checklist progress, and project timestamps. Submitra uses this information to organize your projects and track submission readiness. Your appearance preference and onboarding status are also stored locally.</p>
+
+    <h3>Accounts, analytics, and tracking</h3>
+    <p>Submitra works offline and has no account, sign-in, project server, or cloud sync. The app does not send projects, device identifiers, usage analytics, or crash reports to the developer. It contains no advertising or cross-app tracking. SDKs shown in the catalog are references for your own app.</p>
+
+    <h3>Rejection messages and device permissions</h3>
+    <p>The Rejection Decoder processes the text you enter on your device and does not save it as part of a project. The permissions editor records descriptions for your app. Submitra does not use that editor to access the camera, microphone, photos, contacts, or location on your device.</p>
+
+    <h3>Importing, exporting, and copying</h3>
+    <p>You can paste a Submitra JSON backup to import projects. The Paste button reads text from your clipboard when you tap it. Export all projects passes a JSON copy of your projects to your platform’s sharing feature or copies it to the clipboard if sharing is unavailable. The backup contains the project details you entered, including any personal information you included. Apps and services you share with handle the copy under their own policies.</p>
+
+    <h3>Retention, deletion, and backups</h3>
+    <p>Projects stay in local app storage until you delete them. In Settings, choose Delete all projects to remove every saved project. Appearance and onboarding preferences remain in local settings. Clearing the app’s local data or uninstalling it removes its local storage. Exports, shared copies, and device backups are managed separately and may still contain those projects. Exported JSON is readable text. Submitra has no server copy it can retrieve or delete for you.</p>
+
+    <h3>Support and external services</h3>
+    <p>Choosing Contact opens your email app when available. If you send a message, the support inbox receives your email address and what you send, including any attachments. This information is used to respond and follow up. Email providers handle those messages under their own policies. External websites you open are also governed by their own privacy policies.</p>
+
+    <h3>Children's privacy</h3>
+    <p>Submitra is a tool for app developers and does not ask users for their age or create accounts for children. Please contact support if a child has sent personal information by email.</p>
+
+    <h3>Policy updates and contact</h3>
+    <p>The latest policy date appears at the top of this section. For privacy questions or requests about information you sent to support, email <a href="mailto:jasi21t2005@gmail.com">jasi21t2005@gmail.com</a>.</p>
+
+    <h3>This website</h3>
+    <p>When you load this page, the website host and Google Fonts receive the requests needed to deliver the page and its fonts. Those requests can include your IP address and browser information. The mobile app does not load fonts from this website or Google Fonts.</p>
+  </section>
+
+  <hr>
+
+  <!-- TERMS -->
+  <section id="terms">
+    <p class="label">02 · Terms</p>
+    <h2>Terms of Use</h2>
+    <p class="meta">Effective: December 10, 2026</p>
+
+    <p>By downloading or using Submitra, you agree to these Terms. If you obtained the app from the Apple App Store, Apple's <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" rel="noopener">Standard End User License Agreement</a> also applies.</p>
+
+    <h3>What Submitra is</h3>
+    <p>Submitra is a preparation tool. It helps you organize information and draft answers for App Store Connect and Google Play Console based on what you enter and on general reference content included in the app.</p>
+
+    <h3>Not legal advice, no guarantee of approval</h3>
+    <ul>
+      <li>Content generated by Submitra — including privacy answers, privacy manifests, policy drafts, permission text, and guideline summaries — is provided <strong>for guidance only</strong> and is <strong>not legal advice</strong>.</li>
+      <li>Submitra <strong>does not guarantee</strong> that your app will be approved by Apple or Google.</li>
+      <li>Store rules and third-party SDK data practices change. You are responsible for verifying all information against official sources and the documentation of each SDK vendor before submitting.</li>
+    </ul>
+
+    <h3>Independence</h3>
+    <p>Submitra is an independent product. It is not affiliated with, endorsed by, or sponsored by Apple Inc., Google LLC, or any SDK vendor mentioned in the app. All trademarks belong to their respective owners.</p>
+
+    <h3>Your responsibilities</h3>
+    <p>You are responsible for the accuracy of the information you enter, for the declarations you submit to app stores, and for your app's compliance with applicable laws and store policies.</p>
+
+    <h3>License</h3>
+    <p>We grant you a personal, non-transferable, non-exclusive license to use Submitra on devices you own or control. You may not reverse-engineer, resell, or redistribute the app itself. Content you generate with the app for your own projects is yours to use.</p>
+
+    <h3>Disclaimer and limitation of liability</h3>
+    <p>Submitra is provided "as is" and "as available", without warranties of any kind. To the maximum extent permitted by law, we are not liable for any indirect, incidental, or consequential damages, including app rejections, removals, lost revenue, or lost data, arising from your use of the app.</p>
+
+    <h3>Changes</h3>
+    <p>We may update these Terms. The latest version will always be available on this page with its effective date. Continued use of the app after changes means you accept the updated Terms.</p>
+
+    <h3>Contact</h3>
+    <p><a href="mailto:jasi21t2005@gmail.com">jasi21t2005@gmail.com</a></p>
+  </section>
+
+  <hr>
+
+  <!-- SUPPORT -->
+  <section id="support">
+    <p class="label">03 · Support</p>
+    <h2>Need help?</h2>
+    <p>Found a bug, spotted outdated SDK information, or have a feature idea? Send a message — please include your iOS version and the app version from Settings.</p>
+    <div class="card">
+      <p class="mono">jasi21t2005@gmail.com</p>
+      <a class="btn" href="mailto:jasi21t2005@gmail.com?subject=Submitra%20Support">Email support</a>
+    </div>
+  </section>
+
+  <footer>
+    © 2026 Submitra · Not affiliated with Apple or Google
+  </footer>
+
+</div>
+</body>
+</html>
